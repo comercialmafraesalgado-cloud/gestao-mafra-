@@ -36,6 +36,14 @@
 
 ## 2. DIÁRIO DE BORDO (mais recente em cima)
 
+### 27/11/2026 — Build 146: Google Agenda na Agenda da equipe (só mostrar · 1ª via)
+- A pedido da Mafra (exceção aprovada; é o item 3 da fila do pós-projeto). Integração **SOMENTE LEITURA**: os eventos de **uma agenda central do Google** aparecem na Agenda da equipe, sem editar.
+- **Como:** Edge Function `google-agenda` (Deno) lê o **link secreto iCal** (segredo `GOOGLE_ICS_URL`) e grava a chave `mafra:google:eventos`; o app injeta em runtime no `loadEventosRange` (mesmo encaixe de aniversários/feriados) — selo 📅 Google, cor própria, **liga/desliga** na legenda, somente leitura (clicar abre modal de leitura, nunca o editor). **Gestores de condomínio NÃO veem** (agenda interna da Mafra). O link secreto **nunca** vai ao navegador.
+- **Escopo:** Semana/Cards, Mês, Dia, Lista, Kanban. **Grade** (hora a hora) fica pra depois (removida na v1 pra não quebrar). **Duas vias** (editar aqui → Google) = etapa 2, com chave de escrita guardada em segurança.
+- **Provas:** `validar.js` = **1311 funções** (145 = 1307; +4, nada removido); **8 suítes ✅** incluindo `testar-google-ics.mjs` (fuso São Paulo, dia inteiro, recorrência **semanal** com UNTIL+EXDATE, CANCELLED) e 8 provas JSDOM novas (injeção read-only, toggle, gestor não vê); **screenshots** celular+PC.
+- **Entregáveis:** `supabase/functions/google-agenda/{index.ts,ics.mjs}`, `GOOGLE-AGENDA-PASSO-A-PASSO.md`.
+- ⚠️ **Nasce no ambiente de teste (Fase 3)**; a produção (congelada) só muda no momento combinado. Revisão adversarial (front-end/edge/parser) feita nesta sessão.
+
 ### 22/10/2026 — Fase 3 (código): build.js separa teste de produção, à prova de falhas
 - Objetivo da Fase 3: site de teste + banco de teste 100% separados. Esta sessão adiantou a **parte de código** (não toca na produção).
 - `build.js` reescrito: **produção** (branch `main` / build local) usa **sempre** o banco fixo do código e **ignora** variáveis de ambiente → não dá para repontar por engano. **Qualquer outra branch** (ex.: `teste`) é **obrigada** a ter `SUPABASE_URL`/`SUPABASE_KEY` próprios; se faltarem **ou** apontarem para a produção, o build **ABORTA** (exit 1, nada publicado). Conferência pós-troca garante que o `replace` realmente aconteceu. A troca é só no artefato de `dist/` (o repositório segue com os valores de produção).
@@ -169,7 +177,7 @@
 |---|---|---|---|
 | 1 | Limpeza automática da lixeira (`mafra:lixeira:*`) com prazo de retenção | build 122 | 04/09 |
 | 2 | Aba Condôminos nativa (hoje HTML avulso, 3.267 contatos) | memória do projeto | — |
-| 3 | Sincronização Google Calendar (conta de serviço, 5 min) | memória do projeto | — |
+| 3 | Sincronização Google Calendar — **passo 1 "só mostrar" FEITO no código (build 146), a ligar no teste**; passo 2 "editar nos dois" pendente | memória do projeto / Mafra 27/11 | — |
 | 4 | Migração de senhas para Supabase Auth / Edge Function | vira Fase 4–5 do projeto | — |
 | 5 | Abrir "Le Monde"/"Trio" como grupo também no Calendário e Relatórios (hoje só selects agrupados) | Fase 0 | 10/09 |
 

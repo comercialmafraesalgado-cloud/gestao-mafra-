@@ -357,6 +357,33 @@ setTimeout(() => { (async () => {
   t("build 145: botão 'Ver histórico antigo' aparece quando há arquivados", /Ver histórico antigo \(1\)/.test(relHtml));
   gravarSeed();
 
+  // =====  9) build 146: Google Agenda (só mostrar) — injeção somente leitura  =====
+  const diaG="2026-11-30", diaG2="2026-12-01";
+  w.localStorage.setItem("mafra:google:eventos", JSON.stringify({ atualizadoEm:1, eventos:[
+    { id:"abc@google.com", title:"Reunião Google", date:diaG, start:"14:00", end:"15:00", local:"Sala 1" },
+    { id:"xyz@google.com", title:"Feriadão", date:diaG2, allDay:true }
+  ]}));
+  w.localStorage.setItem("mafra:calGoogleOn","1"); w._storeCacheClear();
+  setUser("bianca");
+  let rGoogle = await w.loadEventosRange(new Set([diaG, diaG2]));
+  const gEvs = rGoogle.all.filter(e=>e.isGoogle);
+  t("build 146: evento do Google é injetado para a equipe", gEvs.length===2);
+  t("build 146: evento do Google é somente leitura (sem dono editável)", gEvs.every(e=>!e.ownerKey && !!e.cor));
+  t("build 146: evento de dia inteiro vem marcado allDay", !!(gEvs.find(e=>e.title==="Feriadão")||{}).allDay);
+  const agG = w._agCard(gEvs.find(e=>e.title==="Reunião Google"));
+  t("build 146: card do Google chama openGoogleEvento, nunca openEvento", /openGoogleEvento\(/.test(agG) && !/openEvento\(/.test(agG));
+  t("build 146: card do Google tem o selo Google", /Google/.test(agG));
+  w.localStorage.setItem("mafra:calGoogleOn","0"); w._storeCacheClear();
+  let rOff = await w.loadEventosRange(new Set([diaG, diaG2]));
+  t("build 146: com a fonte desligada, nada do Google aparece", rOff.all.filter(e=>e.isGoogle).length===0);
+  w.localStorage.setItem("mafra:calGoogleOn","1"); w._storeCacheClear();
+  setUser("gtest");
+  let rGestor = await w.loadEventosRange(new Set([diaG, diaG2]));
+  t("build 146: gestor de condomínio NÃO enxerga o Google Agenda", rGestor.all.filter(e=>e.isGoogle).length===0);
+  setUser("bianca");
+  t("build 146: legenda traz o liga/desliga do Google", /toggleGoogleFonte\(\)/.test(w.legendHTML()));
+  w.localStorage.removeItem("mafra:google:eventos"); w._storeCacheClear();
+
   if (erros.length){ console.error("\n❌ FALHAS:\n"+erros.map(e=>" - "+e).join("\n")); process.exit(1); }
   console.log("\n✅ Teste por usuário: tudo passou.");
   process.exit(0);

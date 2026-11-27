@@ -4,7 +4,7 @@
    Para publicar, rode:  node montar.js   (recombina tudo no index.html)
    ============================================================ */
 
-/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac */
+/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento */
 
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
@@ -141,7 +141,11 @@ function filtroLabel(){
   return f.length+" pessoas";
 }
 
-function legendHTML(){ return `<div class="legend">`+PESSOAS_AGENDAVEIS.map(uid=>`<span class="lg"><i style="background:${USUARIOS[uid].cor}"></i>${esc(USUARIOS[uid].nome.split(" ")[0])}</span>`).join("")+`</div>`; }
+function legendHTML(){
+  const g=_googleFonteOn();
+  const googleChip=`<span class="lg" onclick="toggleGoogleFonte()" title="Mostrar/ocultar os eventos do Google Agenda" style="cursor:pointer;opacity:${g?1:.4}"><i style="background:${COR_GOOGLE}"></i>📅 Google${g?"":" (oculto)"}</span>`;
+  return `<div class="legend">`+PESSOAS_AGENDAVEIS.map(uid=>`<span class="lg"><i style="background:${USUARIOS[uid].cor}"></i>${esc(USUARIOS[uid].nome.split(" ")[0])}</span>`).join("")+googleChip+`</div>`;
+}
 
 function calNav(dir){
   const r=new Date(state.calRef);
@@ -263,6 +267,8 @@ async function renderCalSemanaGrade(){
   const nomes=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
   const days=[]; for(let i=0;i<7;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i],fds:i>=5}); }
   const {byDay}=await loadEventosRange(new Set(days.map(x=>x.ds)));
+  // (v1) a visão em Grade ainda não desenha os eventos do Google — remove para não afetar a grade por hora
+  Object.keys(byDay).forEach(ds=>{ byDay[ds]=byDay[ds].filter(e=>!e.isGoogle); });
   const todayDs=ymd(new Date());
   // faixa de horas: do menor início (mín. 7h) ao maior fim (mín. 19h)
   let h0=7, h1=19;
@@ -315,6 +321,7 @@ function _agIniciais(nome){ return String(nome||"?").split(" ").filter(Boolean).
 function _agCard(e){
   if(e.isFeriado) return `<div class="ag-card ferias"><div class="ag-top"><span class="ag-time">Dia todo</span><span class="ag-tag">${e.fstatus&&e.fstatus.tipo==="nacional"?"Feriado":"Facultativo"}</span></div><div class="ag-ttl">${esc(e.title)}</div></div>`;
   if(e.isAniv) return `<div class="ag-card aniv" onclick="abrirAnivs()"><div class="ag-top"><span class="ag-time">🎂</span><span class="ag-tag">Aniversário</span></div><div class="ag-ttl">${esc(e.title)}</div></div>`;
+  if(e.isGoogle) return `<div class="ag-card" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><div class="ag-top"><span class="ag-time">${e.allDay?"Dia todo":esc(e.start)+" — "+esc(e.end)}</span><span class="ag-tag" style="background:#E8F0FE;color:#1a56c4">📅 Google</span></div><div class="ag-ttl">${esc(e.title)}</div>${e.local?`<div class="ag-who"><span>${ico('local')} ${esc(e.local)}</span></div>`:""}</div>`;
   const tipo=e.tipo||"evento";
   const tagTxt={reuniao:"Reunião",bloqueio:"Bloqueio",assembleia:"Assembleia",ferias:"Férias",evento:"Compromisso"}[tipo]||"Compromisso";
   const parts=(e.teamParts||[]).filter(id=>USUARIOS[id]);
@@ -452,7 +459,10 @@ async function renderCalMes(){
   for(let i=0;i<ncells;i++){
     const d=addDays(gridStart,i), ds=ymd(d), inMonth=d.getMonth()===m, arr=byDay[ds]||[];
     html+=`<div class="mcell ${inMonth?'':'out'} ${ds===todayDs?'is-today':''}" onclick="openDia('${ds}')"><div class="mnum">${d.getDate()}</div>`;
-    arr.slice(0,3).forEach(e=>{ html+=`<div class="mev" onclick="event.stopPropagation();openEvento('${e.ownerKey}','${e.id}')"><span class="mevdot" style="background:${e.cor}"></span><span class="mevtxt">${e.start} ${esc(e.title)}</span></div>`; });
+    arr.slice(0,3).forEach(e=>{
+      if(e.isGoogle){ html+=`<div class="mev" onclick="event.stopPropagation();openGoogleEvento('${e.id}')"><span class="mevdot" style="background:${COR_GOOGLE}"></span><span class="mevtxt">📅 ${e.allDay?"":esc(e.start)+" "}${esc(e.title)}</span></div>`; return; }
+      html+=`<div class="mev" onclick="event.stopPropagation();openEvento('${e.ownerKey}','${e.id}')"><span class="mevdot" style="background:${e.cor}"></span><span class="mevtxt">${e.start} ${esc(e.title)}</span></div>`;
+    });
     if(arr.length>3) html+=`<div class="mmore">+${arr.length-3} mais</div>`;
     html+=`</div>`;
   }
@@ -587,6 +597,11 @@ function kanTeamQuem(e){
   return quem;
 }
 function kanCard(e){
+  if(e.isGoogle){
+    const d=new Date(e.date+"T00:00:00");
+    const dLbl=capit(d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})).replace(/\./g,"");
+    return `<div class="kan-card" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><div class="kan-date">📅 Google · ${dLbl}${e.allDay?"":" · "+esc(e.start)+"–"+esc(e.end)}</div><div class="kan-ttl">${esc(e.title)}</div></div>`;
+  }
   if(e.isFeriado||e.isAniv){
     const ic=e.isAniv?"🎂":((e.fstatus&&e.fstatus.tipo==="nacional")?"🚫":"🏖️");
     return `<div class="kan-card" style="--c:${e.cor}"><div class="kan-date">${ic} ${e.isAniv?"Aniversário":"Feriado"}</div><div class="kan-ttl">${esc(e.title)}</div></div>`;
@@ -645,6 +660,19 @@ function partsTeamOf(e,fallbackOwner){ return (e&&e.participantes&&e.participant
 
 function partsExtOf(e){ return (e&&e.participantes&&e.participantes.length)?e.participantes.filter(p=>p.tipo==="externo"):(e&&e.guest?[e.guest]:[]); }
 
+// Abre um evento do Google em modo SOMENTE LEITURA (edita-se no próprio Google, não aqui)
+async function openGoogleEvento(id){
+  const e=(await _googleEventos()).find(x=>x.id===id)||{};
+  const quando = e.allDay ? "Dia inteiro" : `${esc(e.start||"")}–${esc(e.end||"")}`;
+  const data = e.date ? e.date.split("-").reverse().join("/") : "";
+  document.getElementById("modalMount").innerHTML=`<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>📅 ${esc(e.title||"Evento do Google")}</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="book-info"><b>Agenda:</b> Google (só leitura)<br><b>Data:</b> ${data}<br><b>Horário:</b> ${quando}${e.local?`<br><b>Local:</b> ${esc(e.local)}`:""}</div>
+      <p class="book-sub" style="margin-top:10px">Este evento veio do seu Google Agenda. Para alterar, edite no próprio Google — aqui é só exibição.</p>
+      <div class="modal-foot" style="margin-top:12px"><button class="btn-cancel" style="flex:1" onclick="closeModal()">Fechar</button></div>
+    </div></div></div>`;
+}
 async function openEvento(ownerId, evId, dateStr){
   let ev=null;
   if(evId){ const d=await loadEventos(ownerId); ev=(d.events||[]).find(x=>x.id===evId); }
