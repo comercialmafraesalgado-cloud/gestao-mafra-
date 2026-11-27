@@ -539,6 +539,7 @@ function evHora(e){ return e.tipo==="ferias"?"Dia inteiro":`${e.start}–${e.end
 function evChip(e){
   if(e.isFeriado) return `<div class="ev-chip ev2 ferias" style="--c:${e.cor}"><span class="ev2-time">${e.fstatus.tipo==="nacional"?"🚫 Feriado":"🏖️ Facultativo"}</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
   if(e.isAniv) return `<div class="ev-chip ev2 aniv" style="--c:#C9A24B" onclick="abrirAnivs()"><span class="ev2-time">🎂 Aniversário</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
+  if(e.isGoogle) return `<div class="ev-chip ev2" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><span class="ev2-time">📅 Google</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
   const tipo=e.tipo||"evento";
   const dots=(e.teamParts||[]).filter(id=>USUARIOS[id]).slice(0,5).map(id=>`<i style="background:${USUARIOS[id].cor}" title="${esc(USUARIOS[id].nome)}"></i>`).join("");
   let quem;
@@ -664,7 +665,7 @@ function partsExtOf(e){ return (e&&e.participantes&&e.participantes.length)?e.pa
 async function openGoogleEvento(id){
   const e=(await _googleEventos()).find(x=>x.id===id)||{};
   const quando = e.allDay ? "Dia inteiro" : `${esc(e.start||"")}–${esc(e.end||"")}`;
-  const data = e.date ? e.date.split("-").reverse().join("/") : "";
+  const data = e.date ? esc(e.date.split("-").reverse().join("/")) : "";
   document.getElementById("modalMount").innerHTML=`<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="max-width:420px">
     <div class="modal-head"><h3>📅 ${esc(e.title||"Evento do Google")}</h3><button class="x" onclick="closeModal()">×</button></div>
     <div class="modal-body">

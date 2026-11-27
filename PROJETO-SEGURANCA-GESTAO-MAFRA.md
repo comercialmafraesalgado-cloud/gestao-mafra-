@@ -42,7 +42,8 @@
 - **Escopo:** Semana/Cards, Mês, Dia, Lista, Kanban. **Grade** (hora a hora) fica pra depois (removida na v1 pra não quebrar). **Duas vias** (editar aqui → Google) = etapa 2, com chave de escrita guardada em segurança.
 - **Provas:** `validar.js` = **1311 funções** (145 = 1307; +4, nada removido); **8 suítes ✅** incluindo `testar-google-ics.mjs` (fuso São Paulo, dia inteiro, recorrência **semanal** com UNTIL+EXDATE, CANCELLED) e 8 provas JSDOM novas (injeção read-only, toggle, gestor não vê); **screenshots** celular+PC.
 - **Entregáveis:** `supabase/functions/google-agenda/{index.ts,ics.mjs}`, `GOOGLE-AGENDA-PASSO-A-PASSO.md`.
-- ⚠️ **Nasce no ambiente de teste (Fase 3)**; a produção (congelada) só muda no momento combinado. Revisão adversarial (front-end/edge/parser) feita nesta sessão.
+- ⚠️ **Nasce no ambiente de teste (Fase 3)**; a produção (congelada) só muda no momento combinado.
+- **Revisão adversarial (3 ângulos) — pegou e corrigiu nesta sessão:** (1) a Edge Function devolvia o erro cru — numa falha de rede isso **vazaria o link secreto iCal** → agora erro genérico + log só no servidor; (2) um iCal vazio/truncado **zerava a agenda** → agora exige `END:VCALENDAR` e **nunca** sobrescreve com zero se já havia eventos, + throttle; (3) o leitor iCal passou a tratar **eventos de vários dias**, **mensal dia 29/30/31** (pula meses curtos), degradar regras "2ª terça" (não inventa data), **ocorrência remarcada** (RECURRENCE-ID, sem duplicar) e **DURATION**. 6 provas novas no `testar-google-ics.mjs`; front-end: data escapada no modal + `evChip` blindado. Suíte segue 8/8 ✅, 1311 funções.
 
 ### 22/10/2026 — Fase 3 (código): build.js separa teste de produção, à prova de falhas
 - Objetivo da Fase 3: site de teste + banco de teste 100% separados. Esta sessão adiantou a **parte de código** (não toca na produção).

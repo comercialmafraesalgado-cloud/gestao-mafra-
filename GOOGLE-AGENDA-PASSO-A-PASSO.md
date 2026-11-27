@@ -35,7 +35,8 @@ Esta parte é mais técnica (mexe no Supabase de teste). **Eu faço junto com vo
 ---
 
 ## O que esta 1ª versão mostra (e o que fica pra depois)
-- ✅ Eventos normais e de **dia inteiro**; **reuniões que se repetem** (toda semana, todo dia, etc.); horário já no fuso de **São Paulo**.
+- ✅ Eventos normais, de **dia inteiro** e de **vários dias**; **reuniões que se repetem** (toda semana, todo mês, etc.); horário já no fuso de **São Paulo**. (Regras raras tipo "toda 2ª terça" aparecem ao menos na 1ª vez; agenda em fuso estrangeiro não é convertida — raro numa agenda brasileira.)
+- ✅ **Seguro por dentro:** o link secreto nunca aparece em mensagem de erro; e se o Google der uma resposta vazia/incompleta, a agenda **não é apagada** — mantém o que já tinha.
 - ⏳ **Ainda não** na visão **"Grade"** (a de hora em hora) — aparece nas outras visões; entra depois.
 - ⏳ **Editar daqui no Google** (duas vias) é a **etapa 2**, separada, com a chave de escrita guardada com segurança.
 

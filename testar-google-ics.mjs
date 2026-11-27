@@ -55,5 +55,69 @@ t("ids são únicos", new Set(evs.map(e => e.id)).size === evs.length);
 t("ids são seguros para onclick", evs.every(e => /^[A-Za-z0-9_@.\-]+$/.test(e.id)));
 t("fora da janela não entra", !parseICS(ICS, { fromYMD: "2027-01-01", toYMD: "2027-02-01" }).some(e => e.title === "Reunião UTC"));
 
+// ----- casos da revisão: vários dias, mensal, recorrência remanejada, duração -----
+const ICS2 = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:m1@google.com
+SUMMARY:Obra (vários dias)
+DTSTART;VALUE=DATE:20261201
+DTEND;VALUE=DATE:20261204
+END:VEVENT
+BEGIN:VEVENT
+UID:m2@google.com
+SUMMARY:Mensal dia 31
+DTSTART;TZID=America/Sao_Paulo:20260131T100000
+DTEND;TZID=America/Sao_Paulo:20260131T110000
+RRULE:FREQ=MONTHLY
+END:VEVENT
+BEGIN:VEVENT
+UID:m3@google.com
+SUMMARY:Segunda terca do mes
+DTSTART;TZID=America/Sao_Paulo:20260113T140000
+DTEND;TZID=America/Sao_Paulo:20260113T150000
+RRULE:FREQ=MONTHLY;BYDAY=2TU
+END:VEVENT
+BEGIN:VEVENT
+UID:dur@google.com
+SUMMARY:Com duracao
+DTSTART;TZID=America/Sao_Paulo:20260115T090000
+DURATION:PT2H
+END:VEVENT
+BEGIN:VEVENT
+UID:rc@google.com
+SUMMARY:Reuniao semanal
+DTSTART;TZID=America/Sao_Paulo:20260105T090000
+DTEND;TZID=America/Sao_Paulo:20260105T100000
+RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3
+END:VEVENT
+BEGIN:VEVENT
+UID:rc@google.com
+SUMMARY:Reuniao semanal (remarcada)
+RECURRENCE-ID;TZID=America/Sao_Paulo:20260112T090000
+DTSTART;TZID=America/Sao_Paulo:20260113T140000
+DTEND;TZID=America/Sao_Paulo:20260113T150000
+END:VEVENT
+END:VCALENDAR`;
+
+const e2 = parseICS(ICS2, { fromYMD: "2026-01-01", toYMD: "2026-12-31" });
+
+const obra = e2.filter(e => e.title === "Obra (vários dias)");
+t("multi-dia all-day: 3 dias (01,02,03; DTEND é exclusivo)", obra.map(x => x.date).join(",") === "2026-12-01,2026-12-02,2026-12-03" && obra.every(x => x.allDay));
+
+const m31 = e2.filter(e => e.title === "Mensal dia 31");
+t("mensal dia 31: pula meses sem dia 31 (7 ocorrências)", m31.length === 7);
+t("mensal dia 31: nunca cai em fev/abr/jun/set/nov", !m31.some(e => /-(02|04|06|09|11)-/.test(e.date)) && m31.some(e => e.date === "2026-01-31") && m31.some(e => e.date === "2026-03-31"));
+
+const m2t = e2.filter(e => e.title === "Segunda terca do mes");
+t("mensal BYDAY ordinal (2ª terça): degrada para só a 1ª (não inventa data)", m2t.length === 1 && m2t[0].date === "2026-01-13");
+
+const dur = e2.find(e => e.title === "Com duracao");
+t("DURATION PT2H sem DTEND: 09:00→11:00", !!dur && dur.start === "09:00" && dur.end === "11:00");
+
+const mas = e2.filter(e => e.title === "Reuniao semanal");
+const ovr = e2.filter(e => e.title === "Reuniao semanal (remarcada)");
+t("RECURRENCE-ID: mestre pula a data remanejada (05 e 19, não 12)", mas.map(x => x.date).sort().join(",") === "2026-01-05,2026-01-19");
+t("RECURRENCE-ID: a ocorrência remarcada aparece 1x no novo dia (13)", ovr.length === 1 && ovr[0].date === "2026-01-13");
+
 if (fails) { console.error(`\n❌ ${fails} falha(s) no leitor de iCal`); process.exit(1); }
 console.log("\n✅ Leitor de iCal (Google Agenda): tudo passou.");
