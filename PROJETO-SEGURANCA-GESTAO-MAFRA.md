@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 0 | Largada | Build 123 (subcondomínios) + este documento | ✅ concluída |
 | 1 | Levantamento | Raio-X do banco, do login atual e das páginas públicas · regras por escrito de **quem vê o quê** (perfil × condomínio) · decisão técnica do cofre · data do Dia D | ✅ concluída (06/10) |
-| 2 | Backup total e blindagem de contas | Cópia integral do banco fora do Supabase · contas do Netlify/Supabase com 2FA e donos definidos · risco zero | 🔄 em andamento |
+| 2 | Backup total e blindagem de contas | Cópia integral do banco fora do Supabase · contas do Netlify/Supabase com 2FA e donos definidos · risco zero | 🔄 2FA OK (Google cobre os 3); backup interno diário OK; **cópia externa do banco pendente** (ferramenta própria) |
 | 3 | Ambiente de teste | Site de teste + banco de teste 100% separados da produção | ⏳ código pronto, aguarda painéis da Mafra |
 | 4 | Login novo (crachá) | Login por e-mail no ambiente de teste · recuperação de senha testada com prova | ⏳ |
 | 5 | O cofre (RLS) | Trancar um grupo de dados por vez · fecha com **invasão simulada: tudo zero** | ⏳ |
@@ -35,6 +35,12 @@
 ---
 
 ## 2. DIÁRIO DE BORDO (mais recente em cima)
+
+### 03/12/2026 — Fase 2 em andamento: 2FA confirmado + backup
+- **2FA (blindagem) — OK:** o 2FA do Google **já estava ligado** (desde 08/12/2021), com passkeys. A Mafra confirmou que entra no **Netlify e no Supabase pelo login do Google** → os **três** ficam cobertos pela verificação em 2 etapas do Google. O "No 2FA" visto no Netlify era o 2FA **próprio** dele (não usado, pois o login é via Google). Follow-ups: verificar o e-mail de recuperação do Google; (opcional) revisar os 12 dispositivos com "Solicitação do Google".
+- **Backup do banco:** tabela `dados` = **1370 linhas** (≈366 MB, maioria pedaços de foto; não-fotos = 311). O "Download CSV" do SQL Editor **corta em 100 linhas**, e o truque `json_agg` (tudo numa linha) **trava o navegador** pelo tamanho. Decisão: a **cópia EXTERNA do banco fica para depois, com ferramenta própria** (pg_dump/Supabase CLI, provavelmente junto da Fase 3). Enquanto isso, os **backups diários do Supabase** (físicos, PITR no Pro) cobrem tudo — inclusive as fotos (moram na tabela `dados`, não no Storage, então o aviso "Storage objects not included" não afeta).
+- **Backup do código:** ZIP entregue à Mafra (GitHub + ZIP = 2 cópias).
+- Pendências da Fase 2: cópia externa do banco (ferramenta própria); verificar e-mail de recuperação; conferir membros do Supabase (Netlify = só André/Mafra, e o plano Personal nem deixa adicionar sem upgrade).
 
 ### 27/11/2026 — Build 146: Google Agenda na Agenda da equipe (só mostrar · 1ª via)
 - A pedido da Mafra (exceção aprovada; é o item 3 da fila do pós-projeto). Integração **SOMENTE LEITURA**: os eventos de **uma agenda central do Google** aparecem na Agenda da equipe, sem editar.
