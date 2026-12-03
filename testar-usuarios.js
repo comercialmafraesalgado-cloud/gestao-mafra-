@@ -357,32 +357,42 @@ setTimeout(() => { (async () => {
   t("build 145: botão 'Ver histórico antigo' aparece quando há arquivados", /Ver histórico antigo \(1\)/.test(relHtml));
   gravarSeed();
 
-  // =====  9) build 146: Google Agenda (só mostrar) — injeção somente leitura  =====
+  // =====  9) build 146: Google Agenda (só mostrar, VÁRIAS agendas com cor/nome) — somente leitura  =====
   const diaG="2026-11-30", diaG2="2026-12-01";
-  w.localStorage.setItem("mafra:google:eventos", JSON.stringify({ atualizadoEm:1, eventos:[
-    { id:"abc@google.com", title:"Reunião Google", date:diaG, start:"14:00", end:"15:00", local:"Sala 1" },
-    { id:"xyz@google.com", title:"Feriadão", date:diaG2, allDay:true }
-  ]}));
-  w.localStorage.setItem("mafra:calGoogleOn","1"); w._storeCacheClear();
+  w.localStorage.setItem("mafra:google:eventos", JSON.stringify({ atualizadoEm:1,
+    fontes:[{nome:"Contato",cor:"#4285F4"},{nome:"Pessoal",cor:"#E8710A"}],
+    eventos:[
+      { id:"abc@google.com", title:"Reunião Contato", date:diaG, start:"14:00", end:"15:00", local:"Sala 1", fonte:"Contato", cor:"#4285F4" },
+      { id:"xyz@google.com", title:"Feriadão", date:diaG2, allDay:true, fonte:"Contato", cor:"#4285F4" },
+      { id:"p1@google.com", title:"Médico", date:diaG, start:"09:00", end:"10:00", fonte:"Pessoal", cor:"#E8710A" }
+    ]}));
+  w.localStorage.removeItem("mafra:calGoogleOff"); w._storeCacheClear();
   setUser("bianca");
   let rGoogle = await w.loadEventosRange(new Set([diaG, diaG2]));
   const gEvs = rGoogle.all.filter(e=>e.isGoogle);
-  t("build 146: evento do Google é injetado para a equipe", gEvs.length===2);
-  t("build 146: evento do Google é somente leitura (sem dono editável)", gEvs.every(e=>!e.ownerKey && !!e.cor));
+  t("build 146: as 3 ocorrências do Google (2 agendas) são injetadas", gEvs.length===3);
+  t("build 146: cada evento usa a cor da SUA agenda", (gEvs.find(e=>e.fonte==="Pessoal")||{}).cor==="#E8710A" && (gEvs.find(e=>e.fonte==="Contato")||{}).cor==="#4285F4");
+  t("build 146: evento é somente leitura (sem dono editável)", gEvs.every(e=>!e.ownerKey && !!e.cor));
   t("build 146: evento de dia inteiro vem marcado allDay", !!(gEvs.find(e=>e.title==="Feriadão")||{}).allDay);
-  const agG = w._agCard(gEvs.find(e=>e.title==="Reunião Google"));
-  t("build 146: card do Google chama openGoogleEvento, nunca openEvento", /openGoogleEvento\(/.test(agG) && !/openEvento\(/.test(agG));
-  t("build 146: card do Google tem o selo Google", /Google/.test(agG));
-  w.localStorage.setItem("mafra:calGoogleOn","0"); w._storeCacheClear();
+  const agG = w._agCard(gEvs.find(e=>e.title==="Reunião Contato"));
+  t("build 146: card do Google chama openGoogleEvento, nunca openEvento", /openGoogleEvento\(/.test(agG) && !/\bopenEvento\(/.test(agG));
+  t("build 146: card mostra o NOME da agenda (Contato)", /📅 Contato/.test(agG));
+  // desliga SÓ a agenda "Pessoal"
+  w.localStorage.setItem("mafra:calGoogleOff", JSON.stringify(["Pessoal"])); w._storeCacheClear();
   let rOff = await w.loadEventosRange(new Set([diaG, diaG2]));
-  t("build 146: com a fonte desligada, nada do Google aparece", rOff.all.filter(e=>e.isGoogle).length===0);
-  w.localStorage.setItem("mafra:calGoogleOn","1"); w._storeCacheClear();
+  const off = rOff.all.filter(e=>e.isGoogle);
+  t("build 146: desligar 'Pessoal' esconde só ela; 'Contato' permanece", !off.some(e=>e.fonte==="Pessoal") && off.some(e=>e.fonte==="Contato"));
+  w.localStorage.removeItem("mafra:calGoogleOff"); w._storeCacheClear();
+  // gestor de condomínio não vê a agenda interna
   setUser("gtest");
   let rGestor = await w.loadEventosRange(new Set([diaG, diaG2]));
   t("build 146: gestor de condomínio NÃO enxerga o Google Agenda", rGestor.all.filter(e=>e.isGoogle).length===0);
+  // legenda: um liga/desliga por agenda
   setUser("bianca");
-  t("build 146: legenda traz o liga/desliga do Google", /toggleGoogleFonte\(\)/.test(w.legendHTML()));
-  w.localStorage.removeItem("mafra:google:eventos"); w._storeCacheClear();
+  await w.loadEventosRange(new Set([diaG, diaG2])); // popula state.googleFontes
+  const leg = w.legendHTML();
+  t("build 146: legenda tem um liga/desliga por agenda", /toggleGoogleFonte\('Contato'\)/.test(leg) && /toggleGoogleFonte\('Pessoal'\)/.test(leg));
+  w.localStorage.removeItem("mafra:google:eventos"); w.localStorage.removeItem("mafra:calGoogleOff"); w._storeCacheClear();
 
   if (erros.length){ console.error("\n❌ FALHAS:\n"+erros.map(e=>" - "+e).join("\n")); process.exit(1); }
   console.log("\n✅ Teste por usuário: tudo passou.");

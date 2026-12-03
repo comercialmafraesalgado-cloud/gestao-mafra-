@@ -3708,13 +3708,16 @@ async function loadEventosRange(dsSet){
       byDay[ds].push(rec); all.push(rec);
     }
   });
-  // Google Agenda (somente leitura): injeta os eventos trazidos do Google, se a fonte estiver ligada.
-  // Não aparece para gestores de condomínio (é a agenda interna da Mafra), igual aos aniversariantes.
-  if(_googleFonteOn() && !(state.user && state.user.tipo==="gestor")){
+  // Google Agenda (somente leitura): injeta os eventos trazidos do Google (uma ou VÁRIAS agendas),
+  // cada um com a COR da sua agenda. Respeita o liga/desliga por agenda. Não aparece para gestores.
+  state.googleFontes = [];
+  if(!(state.user && state.user.tipo==="gestor")){
     try{
+      state.googleFontes = await _googleFontes();
       (await _googleEventos()).forEach(g=>{
         if(!g || !dsSet.has(g.date)) return;
-        const rec={isGoogle:true, id:g.id, title:g.title||"(sem título)", date:g.date, start:g.start||"00:00", end:g.end||g.start||"00:00", allDay:!!g.allDay, local:g.local||"", tipo:"google", cor:COR_GOOGLE, teamParts:[], extParts:[]};
+        if(!_googleFonteOn(g.fonte)) return; // agenda desligada na legenda
+        const rec={isGoogle:true, id:g.id, title:g.title||"(sem título)", date:g.date, start:g.start||"00:00", end:g.end||g.start||"00:00", allDay:!!g.allDay, local:g.local||"", fonte:g.fonte, tipo:"google", cor:g.cor||COR_GOOGLE, teamParts:[], extParts:[]};
         byDay[g.date].push(rec); all.push(rec);
       });
     }catch(e){}
@@ -3744,16 +3747,33 @@ function calFiltroTodos(){ state.calFiltroPessoas=[]; render(); }
 
 function calFiltroLimpar(){ state.calFiltroPessoas=[]; render(); }
 
-// ===== Fonte "Google Agenda" (somente leitura) — liga/desliga por dispositivo =====
-function _googleFonteOn(){ try{ return localStorage.getItem("mafra:calGoogleOn")!=="0"; }catch(e){ return true; } }
-function toggleGoogleFonte(){ try{ localStorage.setItem("mafra:calGoogleOn", _googleFonteOn()?"0":"1"); }catch(e){} render(); }
-// lê os eventos trazidos do Google (gravados pela Edge Function na chave mafra:google:eventos).
-// Normaliza o id para ser único e seguro dentro de onclick (mesmo id usado na injeção e ao abrir).
+// ===== Fontes "Google Agenda" (somente leitura) — uma ou VÁRIAS agendas, cada uma com cor/nome =====
+function _sanitFonte(s){ return String(s==null?"Google":s).replace(/[<>'"\\]/g,"").slice(0,40) || "Google"; }
+function _corOk(c){ return /^#[0-9A-Fa-f]{3,8}$/.test(String(c)) ? String(c) : COR_GOOGLE; }
+// agendas (fontes) ocultadas ficam numa lista no próprio aparelho
+function _googleOff(){ try{ const a=JSON.parse(localStorage.getItem("mafra:calGoogleOff")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function _googleFonteOn(nome){ return _googleOff().indexOf(_sanitFonte(nome))<0; }
+function toggleGoogleFonte(nome){ nome=_sanitFonte(nome); const off=_googleOff(); const i=off.indexOf(nome); if(i>=0) off.splice(i,1); else off.push(nome); try{ localStorage.setItem("mafra:calGoogleOff", JSON.stringify(off)); }catch(e){} render(); }
+// eventos trazidos do Google (Edge Function → chave mafra:google:eventos). id único e seguro p/ onclick;
+// cor validada e nome da agenda (fonte) limpos.
 async function _googleEventos(){
   try{
     const v=await storeGet("mafra:google:eventos"); if(!v) return [];
     const o=JSON.parse(v); const arr=(o&&Array.isArray(o.eventos))?o.eventos:[];
-    return arr.map((g,i)=>Object.assign({}, g, { id:(String((g&&g.id!=null)?g.id:"g").replace(/[^A-Za-z0-9_@.\-]/g,"").slice(0,80))+"__"+i }));
+    return arr.map((g,i)=>Object.assign({}, g, {
+      id:(String((g&&g.id!=null)?g.id:"g").replace(/[^A-Za-z0-9_@.\-]/g,"").slice(0,80))+"__"+i,
+      cor:_corOk(g&&g.cor), fonte:_sanitFonte(g&&g.fonte)
+    }));
+  }catch(e){ return []; }
+}
+// lista de agendas para a legenda (do campo "fontes", ou deduzida dos próprios eventos)
+async function _googleFontes(){
+  try{
+    const v=await storeGet("mafra:google:eventos"); if(!v) return [];
+    const o=JSON.parse(v);
+    if(o && Array.isArray(o.fontes) && o.fontes.length) return o.fontes.map(f=>({nome:_sanitFonte(f&&f.nome), cor:_corOk(f&&f.cor)}));
+    const seen={}, out=[]; (o&&Array.isArray(o.eventos)?o.eventos:[]).forEach(e=>{ const n=_sanitFonte(e&&e.fonte); if(!seen[n]){ seen[n]=1; out.push({nome:n, cor:_corOk(e&&e.cor)}); } });
+    return out;
   }catch(e){ return []; }
 }
 
@@ -3766,7 +3786,7 @@ function stStatusLbl(s){ return {aberto:"Aberta", em_tratamento:"Em tratamento",
 function evRow(e){
   if(e.isFeriado) return `<div class="evrow" style="--c:${e.cor}"><div class="evrow-time"><b>${e.fstatus.tipo==="nacional"?"🚫":"🏖️"}</b></div><div class="evrow-body"><div class="evrow-ttl">${esc(e.title)} <span class="evrow-tag">${e.fstatus.tipo==="nacional"?"Feriado":"Facultativo"}</span></div><div class="evrow-meta">${e.fstatus.bloqueio==="total"?"Agenda bloqueada":e.fstatus.bloqueio==="meio"?"Meio período (manhã)":"Expediente normal"}</div></div></div>`;
   if(e.isAniv) return `<div class="evrow aniv" style="--c:#C9A24B" onclick="abrirAnivs()"><div class="evrow-time"><b>🎂</b></div><div class="evrow-body"><div class="evrow-ttl">${esc(e.title)} <span class="evrow-tag">Aniversário</span></div><div class="evrow-meta">Lembrete de aniversário</div></div></div>`;
-  if(e.isGoogle) return `<div class="evrow" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><div class="evrow-time"><b>${e.allDay?"📅":esc(e.start)}</b><span>${e.allDay?"Google":esc(e.end)}</span></div><div class="evrow-body"><div class="evrow-ttl">${esc(e.title)} <span class="evrow-tag" style="background:#E8F0FE;color:#1a56c4">📅 Google</span></div><div class="evrow-meta">${e.local?ico('local')+" "+esc(e.local):"Do Google Agenda · só leitura"}</div></div></div>`;
+  if(e.isGoogle) return `<div class="evrow" style="--c:${e.cor}" onclick="openGoogleEvento('${e.id}')"><div class="evrow-time"><b>${e.allDay?"📅":esc(e.start)}</b><span>${e.allDay?"Google":esc(e.end)}</span></div><div class="evrow-body"><div class="evrow-ttl">${esc(e.title)} <span class="evrow-tag" style="background:#E8F0FE;color:#1a56c4">📅 ${esc(e.fonte||"Google")}</span></div><div class="evrow-meta">${e.local?ico('local')+" "+esc(e.local):"Do Google Agenda · só leitura"}</div></div></div>`;
   const tag=tipoLabel(e.tipo);
   const dots=(e.teamParts||[]).filter(id=>USUARIOS[id]).map(id=>`<i style="background:${USUARIOS[id].cor}" title="${esc(USUARIOS[id].nome)}"></i>`).join("");
   const nomesEq=(e.teamParts||[]).filter(id=>USUARIOS[id]).map(id=>esc(USUARIOS[id].nome.split(" ")[0])).join(", ");

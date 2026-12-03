@@ -142,9 +142,8 @@ function filtroLabel(){
 }
 
 function legendHTML(){
-  const g=_googleFonteOn();
-  const googleChip=`<span class="lg" onclick="toggleGoogleFonte()" title="Mostrar/ocultar os eventos do Google Agenda" style="cursor:pointer;opacity:${g?1:.4}"><i style="background:${COR_GOOGLE}"></i>📅 Google${g?"":" (oculto)"}</span>`;
-  return `<div class="legend">`+PESSOAS_AGENDAVEIS.map(uid=>`<span class="lg"><i style="background:${USUARIOS[uid].cor}"></i>${esc(USUARIOS[uid].nome.split(" ")[0])}</span>`).join("")+googleChip+`</div>`;
+  const gchips=(state.googleFontes||[]).map(f=>{ const on=_googleFonteOn(f.nome); return `<span class="lg" onclick="toggleGoogleFonte('${f.nome}')" title="Mostrar/ocultar a agenda ${esc(f.nome)}" style="cursor:pointer;opacity:${on?1:.4}"><i style="background:${f.cor}"></i>📅 ${esc(f.nome)}${on?"":" (oculto)"}</span>`; }).join("");
+  return `<div class="legend">`+PESSOAS_AGENDAVEIS.map(uid=>`<span class="lg"><i style="background:${USUARIOS[uid].cor}"></i>${esc(USUARIOS[uid].nome.split(" ")[0])}</span>`).join("")+gchips+`</div>`;
 }
 
 function calNav(dir){
@@ -321,7 +320,7 @@ function _agIniciais(nome){ return String(nome||"?").split(" ").filter(Boolean).
 function _agCard(e){
   if(e.isFeriado) return `<div class="ag-card ferias"><div class="ag-top"><span class="ag-time">Dia todo</span><span class="ag-tag">${e.fstatus&&e.fstatus.tipo==="nacional"?"Feriado":"Facultativo"}</span></div><div class="ag-ttl">${esc(e.title)}</div></div>`;
   if(e.isAniv) return `<div class="ag-card aniv" onclick="abrirAnivs()"><div class="ag-top"><span class="ag-time">🎂</span><span class="ag-tag">Aniversário</span></div><div class="ag-ttl">${esc(e.title)}</div></div>`;
-  if(e.isGoogle) return `<div class="ag-card" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><div class="ag-top"><span class="ag-time">${e.allDay?"Dia todo":esc(e.start)+" — "+esc(e.end)}</span><span class="ag-tag" style="background:#E8F0FE;color:#1a56c4">📅 Google</span></div><div class="ag-ttl">${esc(e.title)}</div>${e.local?`<div class="ag-who"><span>${ico('local')} ${esc(e.local)}</span></div>`:""}</div>`;
+  if(e.isGoogle) return `<div class="ag-card" style="--c:${e.cor}" onclick="openGoogleEvento('${e.id}')"><div class="ag-top"><span class="ag-time">${e.allDay?"Dia todo":esc(e.start)+" — "+esc(e.end)}</span><span class="ag-tag" style="background:#E8F0FE;color:#1a56c4">📅 ${esc(e.fonte||"Google")}</span></div><div class="ag-ttl">${esc(e.title)}</div>${e.local?`<div class="ag-who"><span>${ico('local')} ${esc(e.local)}</span></div>`:""}</div>`;
   const tipo=e.tipo||"evento";
   const tagTxt={reuniao:"Reunião",bloqueio:"Bloqueio",assembleia:"Assembleia",ferias:"Férias",evento:"Compromisso"}[tipo]||"Compromisso";
   const parts=(e.teamParts||[]).filter(id=>USUARIOS[id]);
@@ -460,7 +459,7 @@ async function renderCalMes(){
     const d=addDays(gridStart,i), ds=ymd(d), inMonth=d.getMonth()===m, arr=byDay[ds]||[];
     html+=`<div class="mcell ${inMonth?'':'out'} ${ds===todayDs?'is-today':''}" onclick="openDia('${ds}')"><div class="mnum">${d.getDate()}</div>`;
     arr.slice(0,3).forEach(e=>{
-      if(e.isGoogle){ html+=`<div class="mev" onclick="event.stopPropagation();openGoogleEvento('${e.id}')"><span class="mevdot" style="background:${COR_GOOGLE}"></span><span class="mevtxt">📅 ${e.allDay?"":esc(e.start)+" "}${esc(e.title)}</span></div>`; return; }
+      if(e.isGoogle){ html+=`<div class="mev" onclick="event.stopPropagation();openGoogleEvento('${e.id}')"><span class="mevdot" style="background:${e.cor}"></span><span class="mevtxt">📅 ${e.allDay?"":esc(e.start)+" "}${esc(e.title)}</span></div>`; return; }
       html+=`<div class="mev" onclick="event.stopPropagation();openEvento('${e.ownerKey}','${e.id}')"><span class="mevdot" style="background:${e.cor}"></span><span class="mevtxt">${e.start} ${esc(e.title)}</span></div>`;
     });
     if(arr.length>3) html+=`<div class="mmore">+${arr.length-3} mais</div>`;
@@ -539,7 +538,7 @@ function evHora(e){ return e.tipo==="ferias"?"Dia inteiro":`${e.start}–${e.end
 function evChip(e){
   if(e.isFeriado) return `<div class="ev-chip ev2 ferias" style="--c:${e.cor}"><span class="ev2-time">${e.fstatus.tipo==="nacional"?"🚫 Feriado":"🏖️ Facultativo"}</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
   if(e.isAniv) return `<div class="ev-chip ev2 aniv" style="--c:#C9A24B" onclick="abrirAnivs()"><span class="ev2-time">🎂 Aniversário</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
-  if(e.isGoogle) return `<div class="ev-chip ev2" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><span class="ev2-time">📅 Google</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
+  if(e.isGoogle) return `<div class="ev-chip ev2" style="--c:${e.cor}" onclick="openGoogleEvento('${e.id}')"><span class="ev2-time">📅 ${esc(e.fonte||"Google")}</span><span class="ev2-ttl">${esc(e.title)}</span></div>`;
   const tipo=e.tipo||"evento";
   const dots=(e.teamParts||[]).filter(id=>USUARIOS[id]).slice(0,5).map(id=>`<i style="background:${USUARIOS[id].cor}" title="${esc(USUARIOS[id].nome)}"></i>`).join("");
   let quem;
@@ -601,7 +600,7 @@ function kanCard(e){
   if(e.isGoogle){
     const d=new Date(e.date+"T00:00:00");
     const dLbl=capit(d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})).replace(/\./g,"");
-    return `<div class="kan-card" style="--c:${COR_GOOGLE}" onclick="openGoogleEvento('${e.id}')"><div class="kan-date">📅 Google · ${dLbl}${e.allDay?"":" · "+esc(e.start)+"–"+esc(e.end)}</div><div class="kan-ttl">${esc(e.title)}</div></div>`;
+    return `<div class="kan-card" style="--c:${e.cor}" onclick="openGoogleEvento('${e.id}')"><div class="kan-date">📅 ${esc(e.fonte||"Google")} · ${dLbl}${e.allDay?"":" · "+esc(e.start)+"–"+esc(e.end)}</div><div class="kan-ttl">${esc(e.title)}</div></div>`;
   }
   if(e.isFeriado||e.isAniv){
     const ic=e.isAniv?"🎂":((e.fstatus&&e.fstatus.tipo==="nacional")?"🚫":"🏖️");
@@ -669,7 +668,7 @@ async function openGoogleEvento(id){
   document.getElementById("modalMount").innerHTML=`<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="max-width:420px">
     <div class="modal-head"><h3>📅 ${esc(e.title||"Evento do Google")}</h3><button class="x" onclick="closeModal()">×</button></div>
     <div class="modal-body">
-      <div class="book-info"><b>Agenda:</b> Google (só leitura)<br><b>Data:</b> ${data}<br><b>Horário:</b> ${quando}${e.local?`<br><b>Local:</b> ${esc(e.local)}`:""}</div>
+      <div class="book-info"><b>Agenda:</b> ${esc(e.fonte||"Google")} (só leitura)<br><b>Data:</b> ${data}<br><b>Horário:</b> ${quando}${e.local?`<br><b>Local:</b> ${esc(e.local)}`:""}</div>
       <p class="book-sub" style="margin-top:10px">Este evento veio do seu Google Agenda. Para alterar, edite no próprio Google — aqui é só exibição.</p>
       <div class="modal-foot" style="margin-top:12px"><button class="btn-cancel" style="flex:1" onclick="closeModal()">Fechar</button></div>
     </div></div></div>`;

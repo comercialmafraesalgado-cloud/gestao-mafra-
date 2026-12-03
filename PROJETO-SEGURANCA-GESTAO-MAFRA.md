@@ -44,6 +44,7 @@
 - **Entregáveis:** `supabase/functions/google-agenda/{index.ts,ics.mjs}`, `GOOGLE-AGENDA-PASSO-A-PASSO.md`.
 - ⚠️ **Nasce no ambiente de teste (Fase 3)**; a produção (congelada) só muda no momento combinado.
 - **Revisão adversarial (3 ângulos) — pegou e corrigiu nesta sessão:** (1) a Edge Function devolvia o erro cru — numa falha de rede isso **vazaria o link secreto iCal** → agora erro genérico + log só no servidor; (2) um iCal vazio/truncado **zerava a agenda** → agora exige `END:VCALENDAR` e **nunca** sobrescreve com zero se já havia eventos, + throttle; (3) o leitor iCal passou a tratar **eventos de vários dias**, **mensal dia 29/30/31** (pula meses curtos), degradar regras "2ª terça" (não inventa data), **ocorrência remarcada** (RECURRENCE-ID, sem duplicar) e **DURATION**. 6 provas novas no `testar-google-ics.mjs`; front-end: data escapada no modal + `evChip` blindado. Suíte segue 8/8 ✅, 1311 funções.
+- **Melhoria B (a pedido da Mafra, 03/12):** passou a aceitar **VÁRIAS agendas** do Google, cada uma com **nome e cor** e um **liga/desliga próprio** na legenda (config `GOOGLE_ICS_CONFIG`; a Edge Function mantém o último bom **por agenda** se uma falhar; nome/cor validados contra injeção). Suíte 8/8 ✅, **1315 funções**; screenshots atualizados (📅 Contato azul + 📅 Pessoal laranja).
 
 ### 22/10/2026 — Fase 3 (código): build.js separa teste de produção, à prova de falhas
 - Objetivo da Fase 3: site de teste + banco de teste 100% separados. Esta sessão adiantou a **parte de código** (não toca na produção).
