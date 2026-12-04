@@ -13,6 +13,7 @@
 | Build pronto para publicar | **145** (2026-10-22) — editar mês do relatório + limpeza segura do histórico (manual, recuperável). 1307 funções · 7 suítes ✅ |
 | Fase atual | **Fase 3 — Ambiente de teste CONCLUÍDA (04/12)**: banco de teste `mvqaoyzozboabjmejwvs` + site `sparkling-cupcake-e062ec.netlify.app` no ar, 100% separados da produção. Fase 2: 2FA OK (Google cobre os 3); backup externo do banco pendente. Builds 125→146 como exceções aprovadas |
 | Próxima fase | No laboratório de teste: **ligar o Google Agenda** (Edge Function `google-agenda` + links iCal da Mafra). Depois Fase 4 (login novo) e Fase 5 (o cofre/RLS) |
+| 🔗 Endereços | **Produção:** `gestao-mafra.netlify.app` (banco `vycoezpwxawwgqdrtisy`) · **🧪 Teste (laboratório):** `sparkling-cupcake-e062ec.netlify.app` (banco `mvqaoyzozboabjmejwvs`) — **sempre mandar este link para a Mafra quando for testar** |
 | Baseline de funções (validar.js) | 122 = 1187 · 123 = 1198 · 126 = 1208 · 127 = 1214 · 129 = 1256 · 130 = **1283** (nada removido) |
 | Testes obrigatórios | `validar.js` ✅ · `testar-usuarios.js` ✅ · `testar-subcondominios.js` ✅ (55) · `testar-checkin-auto.js` ✅ (21) · `testar-build127.js` ✅ (44) · `testar-listas.js` ✅ (62) |
 | Backup | Dropbox › *Backup Gestao Mafra* › `KIT-DE-RECUPERACAO.txt` + zips de cada build |
