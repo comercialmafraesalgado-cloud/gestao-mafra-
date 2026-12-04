@@ -11,8 +11,8 @@
 |---|---|
 | Build no ar | **144** (2026-10-22) — conserto da perda de relatórios, publicado via Netlify Drop (login mostrando "build 144") |
 | Build pronto para publicar | **145** (2026-10-22) — editar mês do relatório + limpeza segura do histórico (manual, recuperável). 1307 funções · 7 suítes ✅ |
-| Fase atual | **Fase 2 — Backup + blindagem (em andamento)**. Fase 1 concluída em 06/10 (`FASE-1-LEVANTAMENTO.md`). Guia executável: `FASE-2-BACKUP-E-BLINDAGEM.md`. Fase 0 concluída; builds 125→143 como exceções aprovadas; trabalho no Claude Code / GitHub desde 06/10/2026 |
-| Próxima fase | Fase 3 — Ambiente de teste. **Código já pronto** (`build.js` separa teste/produção à prova de falhas); passo a passo da Mafra em `FASE-3-PASSO-A-PASSO.md` + `TESTE-banco-de-dados.sql`. Falta: criar branch `teste` (com OK) e a Mafra montar o projeto Supabase + site Netlify de teste |
+| Fase atual | **Fase 3 — Ambiente de teste CONCLUÍDA (04/12)**: banco de teste `mvqaoyzozboabjmejwvs` + site `sparkling-cupcake-e062ec.netlify.app` no ar, 100% separados da produção. Fase 2: 2FA OK (Google cobre os 3); backup externo do banco pendente. Builds 125→146 como exceções aprovadas |
+| Próxima fase | No laboratório de teste: **ligar o Google Agenda** (Edge Function `google-agenda` + links iCal da Mafra). Depois Fase 4 (login novo) e Fase 5 (o cofre/RLS) |
 | Baseline de funções (validar.js) | 122 = 1187 · 123 = 1198 · 126 = 1208 · 127 = 1214 · 129 = 1256 · 130 = **1283** (nada removido) |
 | Testes obrigatórios | `validar.js` ✅ · `testar-usuarios.js` ✅ · `testar-subcondominios.js` ✅ (55) · `testar-checkin-auto.js` ✅ (21) · `testar-build127.js` ✅ (44) · `testar-listas.js` ✅ (62) |
 | Backup | Dropbox › *Backup Gestao Mafra* › `KIT-DE-RECUPERACAO.txt` + zips de cada build |
@@ -25,7 +25,7 @@
 | 0 | Largada | Build 123 (subcondomínios) + este documento | ✅ concluída |
 | 1 | Levantamento | Raio-X do banco, do login atual e das páginas públicas · regras por escrito de **quem vê o quê** (perfil × condomínio) · decisão técnica do cofre · data do Dia D | ✅ concluída (06/10) |
 | 2 | Backup total e blindagem de contas | Cópia integral do banco fora do Supabase · contas do Netlify/Supabase com 2FA e donos definidos · risco zero | 🔄 2FA OK (Google cobre os 3); backup interno diário OK; **cópia externa do banco pendente** (ferramenta própria) |
-| 3 | Ambiente de teste | Site de teste + banco de teste 100% separados da produção | ⏳ código pronto, aguarda painéis da Mafra |
+| 3 | Ambiente de teste | Site de teste + banco de teste 100% separados da produção | ✅ concluída (04/12): banco `mvqaoyzozboabjmejwvs` + site `sparkling-cupcake-e062ec.netlify.app` |
 | 4 | Login novo (crachá) | Login por e-mail no ambiente de teste · recuperação de senha testada com prova | ⏳ |
 | 5 | O cofre (RLS) | Trancar um grupo de dados por vez · fecha com **invasão simulada: tudo zero** | ⏳ |
 | 6 | O que é público | Link de agendamento e demais páginas públicas passam a falar só com a funcionária | ⏳ |
@@ -35,6 +35,12 @@
 ---
 
 ## 2. DIÁRIO DE BORDO (mais recente em cima)
+
+### 04/12/2026 — Fase 3 CONCLUÍDA: ambiente de teste no ar
+- **Banco de teste:** novo projeto Supabase **FREE** em organização separada ("gestao-mafra-teste"), ref `mvqaoyzozboabjmejwvs` (≠ produção `vycoezpwxawwgqdrtisy`). Tabela `dados` criada pelo `TESTE-banco-de-dados.sql` (chave/valor/atualizado_em + grants + RLS com política aberta temporária + marca `mafra:_ambiente=teste` + aviso fictício). Corrigido bug na trava do SQL (referência a `public.dados` em banco vazio dava ERROR 42P01 → IF aninhado).
+- **Site de teste:** build de TESTE gerado localmente (`NETLIFY=true BRANCH=teste` + env do teste; o `build.js` troca só o banco; **0 vestígio de produção**) e publicado via **Netlify Drop num site NOVO**: `sparkling-cupcake-e062ec.netlify.app` (build 146). App **conecta no banco de teste** (sem o aviso "banco não conectado"; dados limpos). **Produção intocada.**
+- Deploy do teste é por **Netlify Drop manual** por ora (GitHub→Netlify fica para depois). O banco FREE pode **pausar** após ~1 semana sem uso (religar é rápido).
+- **Próximo no laboratório:** ligar o Google Agenda (Edge Function `google-agenda` + links iCal), depois Fases 4/5 (login novo · cofre/RLS).
 
 ### 03/12/2026 — Fase 2 em andamento: 2FA confirmado + backup
 - **2FA (blindagem) — OK:** o 2FA do Google **já estava ligado** (desde 08/12/2021), com passkeys. A Mafra confirmou que entra no **Netlify e no Supabase pelo login do Google** → os **três** ficam cobertos pela verificação em 2 etapas do Google. O "No 2FA" visto no Netlify era o 2FA **próprio** dele (não usado, pois o login é via Google). Follow-ups: verificar o e-mail de recuperação do Google; (opcional) revisar os 12 dispositivos com "Solicitação do Google".
