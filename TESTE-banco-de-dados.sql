@@ -23,11 +23,13 @@
 --    A produção já tem muitos dados e NÃO tem a marca de teste → aborta.
 do $$
 begin
-  if to_regclass('public.dados') is not null
-     and exists (select 1 from public.dados limit 1)
-     and not exists (select 1 from public.dados where chave = 'mafra:_ambiente' and valor = 'teste')
-  then
-    raise exception 'ABORTADO: a tabela "dados" ja tem dados e nao esta marcada como TESTE. Este script e so para o banco de TESTE. (Voce rodou no projeto de producao por engano?)';
+  -- só checa a tabela se ela JÁ existir (num banco vazio o IF interno nem é planejado)
+  if to_regclass('public.dados') is not null then
+    if exists (select 1 from public.dados limit 1)
+       and not exists (select 1 from public.dados where chave = 'mafra:_ambiente' and valor = 'teste')
+    then
+      raise exception 'ABORTADO: a tabela "dados" ja tem dados e nao esta marcada como TESTE. Este script e so para o banco de TESTE. (Voce rodou no projeto de producao por engano?)';
+    end if;
   end if;
 end $$;
 
