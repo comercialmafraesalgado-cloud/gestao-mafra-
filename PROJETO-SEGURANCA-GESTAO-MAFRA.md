@@ -37,6 +37,12 @@
 
 ## 2. DIÁRIO DE BORDO (mais recente em cima)
 
+### 04/12/2026 — Google Agenda LIGADO no teste (agendas reais) + pedido das cores por pessoa
+- **Edge Function publicada no Supabase de teste** (via Editor do navegador; slug ficou `bright-action` por auto-nome — funciona igual). Arquivo único (ics.mjs inlined em index.ts). Secret `GOOGLE_ICS_CONFIG` com 3 agendas reais (Mafra Gestão / Aniv. Conselheiros / Aniv. Colaboradores), cada uma com cor. Rodada pelo botão **Test** → `ok:true`, **735 eventos** gravados em `mafra:google:eventos` (618/21/96), janela -31/+120 dias. Site de teste mostra as agendas reais com as cores. ✅ Integração "só mostrar" funcionando de ponta a ponta no laboratório.
+- Links #4 (Feriados — iCal incompleto + duplica o Feriados nativo do app → deixado de fora) e #5 (Bebedouro — link era o "embed", não o iCal → pendente de pegar o secreto da conta mafrabebedouro).
+- Falta: **agendar** a função (Cron) pra atualizar sozinha (~15 min); hoje roda só pelo botão Test.
+- **PEDIDO DA MAFRA (fase 2 da integração Google):** colorir os eventos do Google **por PESSOA** — ela pinta cada evento no Google por pessoa (verde escuro = Márcia, azul claro = André, etc.). O **iCal NÃO carrega cor por evento** → exige a **API do Google** (campo `colorId`, via `singleEvents=true`), com setup pesado (projeto Google Cloud + service account/OAuth + compartilhar cada agenda). Guardado como projeto dedicado futuro.
+
 ### 04/12/2026 — Fase 3 CONCLUÍDA: ambiente de teste no ar
 - **Banco de teste:** novo projeto Supabase **FREE** em organização separada ("gestao-mafra-teste"), ref `mvqaoyzozboabjmejwvs` (≠ produção `vycoezpwxawwgqdrtisy`). Tabela `dados` criada pelo `TESTE-banco-de-dados.sql` (chave/valor/atualizado_em + grants + RLS com política aberta temporária + marca `mafra:_ambiente=teste` + aviso fictício). Corrigido bug na trava do SQL (referência a `public.dados` em banco vazio dava ERROR 42P01 → IF aninhado).
 - **Site de teste:** build de TESTE gerado localmente (`NETLIFY=true BRANCH=teste` + env do teste; o `build.js` troca só o banco; **0 vestígio de produção**) e publicado via **Netlify Drop num site NOVO**: `sparkling-cupcake-e062ec.netlify.app` (build 146). App **conecta no banco de teste** (sem o aviso "banco não conectado"; dados limpos). **Produção intocada.**
