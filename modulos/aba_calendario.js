@@ -4,11 +4,107 @@
    Para publicar, rode:  node montar.js   (recombina tudo no index.html)
    ============================================================ */
 
-/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento */
+/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento, _calMainEl, _calxCSS, _calMiniMesHTML, calMiniNav, calMiniIrDia, calSidebarHTML, calSideTogglePessoa */
 
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
 function monthLabel(d){ const s=d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); return s.charAt(0).toUpperCase()+s.slice(1); }
+
+/* ===== build 147 — barra lateral da Agenda (estilo "painel"): mini-calendario +
+   agendas por pessoa (liga/desliga) + agendas do Google. So aparece no computador;
+   no celular a barra some e o topo (filtro/legenda) continua como antes. ===== */
+function _calMainEl(){ return document.getElementById("calMain") || document.getElementById("view"); }
+
+function _calxCSS(){
+  if(document.getElementById("calx-css")) return;
+  const s=document.createElement("style"); s.id="calx-css";
+  s.textContent=`
+  .calx{display:block}
+  .calx-side{display:none}
+  .calx-main{min-width:0}
+  @media(min-width:920px){
+    .calx{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
+    .calx-side{display:block;position:sticky;top:12px;align-self:start}
+    .calx .filtro-wrap{display:none}
+    .calx-main .legend{display:none}
+    .calx .ag-new{display:none}
+  }
+  .cxs-new{width:100%;background:var(--navy);color:#fff;font-weight:800;font-size:14px;padding:13px 16px;border:0;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(22,36,61,.18);cursor:pointer;margin-bottom:14px}
+  .cxs-new:hover{filter:brightness(1.08)}
+  .cxs-card{background:var(--paper,#fff);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+  .cxs-mini-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .cxs-mini-h b{font-size:13.5px;color:var(--ink);font-weight:800}
+  .cxs-mini-h button{background:#F2F0EA;border:0;width:27px;height:27px;border-radius:8px;font-size:15px;color:var(--navy);cursor:pointer;font-weight:800;line-height:1}
+  .cxs-mini-h button:hover{background:var(--gold)}
+  .cxs-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
+  .cxs-mini-grid .dw{font-size:9.5px;font-weight:800;color:var(--muted);text-align:center;padding:2px 0;text-transform:uppercase}
+  .cxs-d{font-size:11.5px;text-align:center;padding:5px 0;border-radius:8px;cursor:pointer;color:var(--ink);font-weight:600;border:1px solid transparent}
+  .cxs-d:hover{background:#F2F0EA}
+  .cxs-d.out{color:#c7ccd4}
+  .cxs-d.hoje{background:var(--gold);color:var(--navy);font-weight:800}
+  .cxs-d.sel{border-color:var(--navy);font-weight:800}
+  .cxs-tit{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 10px}
+  .cxs-ag{display:flex;align-items:center;gap:9px;padding:6px 4px;cursor:pointer;border-radius:8px}
+  .cxs-ag:hover{background:#F6F4EF}
+  .cxs-ck{width:18px;height:18px;border-radius:5px;border:2px solid var(--c,#888);display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--c,#888);color:#fff;font-size:12px;font-weight:900;line-height:1}
+  .cxs-ck.off{background:#fff;color:transparent}
+  .cxs-ag .nm{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cxs-ag.off .nm{color:var(--muted)}
+  .cxs-all{font-size:11.5px;color:var(--navy);font-weight:800;background:none;border:0;cursor:pointer;padding:7px 4px 2px;margin-top:2px}
+  .cxs-all:hover{text-decoration:underline}
+  `;
+  document.head.appendChild(s);
+}
+
+function _calMiniMesHTML(){
+  const ref=state.calRef||new Date();
+  const y=ref.getFullYear(), m=ref.getMonth();
+  const gridStart=mondayOfDate(new Date(y,m,1));
+  const todayDs=ymd(new Date()), selDs=ymd(ref);
+  const dows=["S","T","Q","Q","S","S","D"];
+  let cells="";
+  for(let i=0;i<42;i++){
+    const d=addDays(gridStart,i), ds=ymd(d), inM=d.getMonth()===m;
+    cells+=`<div class="cxs-d ${inM?"":"out"} ${ds===todayDs?"hoje":""} ${ds===selDs?"sel":""}" onclick="calMiniIrDia('${ds}')">${d.getDate()}</div>`;
+  }
+  return `<div class="cxs-card">
+    <div class="cxs-mini-h"><button onclick="calMiniNav(-1)" title="Mes anterior">&lsaquo;</button><b>${monthLabel(ref)}</b><button onclick="calMiniNav(1)" title="Proximo mes">&rsaquo;</button></div>
+    <div class="cxs-mini-grid">${dows.map(x=>`<span class="dw">${x}</span>`).join("")}${cells}</div>
+  </div>`;
+}
+function calMiniNav(dir){ const r=new Date(state.calRef||new Date()); r.setDate(1); r.setMonth(r.getMonth()+dir); state.calRef=startOfDay(r); render(); }
+function calMiniIrDia(ds){ state.calRef=new Date(ds+"T00:00:00"); if(state.calView==="ano") state.calView="mes"; render(); }
+
+function calSidebarHTML(){
+  const all=PESSOAS_AGENDAVEIS;
+  const sel=state.calFiltroPessoas||[];
+  const vis=uid=> !sel.length || sel.includes(uid);
+  const filtrando = sel.length>0 && sel.length<all.length;
+  const d=ymd(state.calRef||new Date());
+  const pessoas=all.map(uid=>{
+    const u=USUARIOS[uid]; const on=vis(uid);
+    return `<div class="cxs-ag ${on?"":"off"}" onclick="calSideTogglePessoa('${uid}')"><span class="cxs-ck ${on?"":"off"}" style="--c:${u.cor||'#16243D'}">✓</span><span class="nm">${esc(u.nome.split(" ")[0])}</span></div>`;
+  }).join("");
+  const gfontes=(state.googleFontes||[]);
+  const gHTML = gfontes.length? `<div class="cxs-card"><div class="cxs-tit">📅 Outras agendas</div>`+gfontes.map(f=>{ const on=_googleFonteOn(f.nome); return `<div class="cxs-ag ${on?"":"off"}" onclick="toggleGoogleFonte('${_jsq(f.nome)}')"><span class="cxs-ck ${on?"":"off"}" style="--c:${f.cor}">✓</span><span class="nm">${esc(f.nome)}</span></div>`; }).join("")+`</div>` : "";
+  return `
+    <button class="cxs-new" onclick="openEvento(null,null,'${d}')">＋ Novo compromisso</button>
+    ${_calMiniMesHTML()}
+    <div class="cxs-card">
+      <div class="cxs-tit">👥 Minhas agendas</div>
+      ${pessoas}
+      ${filtrando?`<button class="cxs-all" onclick="calFiltroTodos()">Mostrar todas</button>`:""}
+    </div>
+    ${gHTML}`;
+}
+function calSideTogglePessoa(uid){
+  const all=PESSOAS_AGENDAVEIS.slice();
+  let vis=(state.calFiltroPessoas&&state.calFiltroPessoas.length)?state.calFiltroPessoas.slice():all.slice();
+  const i=vis.indexOf(uid);
+  if(i>=0) vis.splice(i,1); else vis.push(uid);
+  state.calFiltroPessoas = (vis.length===0||vis.length>=all.length)? [] : vis;
+  render();
+}
 
 function calViewBtns(){
   const v=state.calView;
@@ -163,13 +259,16 @@ function openDia(ds){ state.calRef=new Date(ds+"T00:00:00"); state.calView="dia"
 
 async function renderCalendario(){
   if(!state.calRef) state.calRef=startOfDay(new Date());
-  document.getElementById("view").innerHTML='<div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div>';
-  if(state.calView==="mes")   return renderCalMes();
-  if(state.calView==="ano")   return renderCalAno();
-  if(state.calView==="dia")   return renderCalDia();
-  if(state.calView==="lista") return renderCalLista();
-  if(state.calView==="kanban") return renderCalKanban();
-  return renderCalSemana();
+  _calxCSS();
+  const _v=document.getElementById("view");
+  if(_v) _v.innerHTML='<div class="calx"><aside class="calx-side" id="calSide"></aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
+  if(state.calView==="mes")        await renderCalMes();
+  else if(state.calView==="ano")   await renderCalAno();
+  else if(state.calView==="dia")   await renderCalDia();
+  else if(state.calView==="lista") await renderCalLista();
+  else if(state.calView==="kanban") await renderCalKanban();
+  else await renderCalSemana();
+  try{ const _sd=document.getElementById("calSide"); if(_sd) _sd.innerHTML=calSidebarHTML(); }catch(e){}
 }
 
 function _cgModo(){
@@ -290,7 +389,7 @@ async function renderCalSemanaGrade(){
     html+=`<div class="cg-col ${x.ds===todayDs?"today":""} ${x.fds?"fds":""}" style="height:${(h1-h0)*pxh}px"><div class="cg-add" onclick="openEvento(null,null,'${x.ds}')" title="Novo evento em ${fmt(x.d)}"></div>${lay.map(it=>_cgBloco(it,h0,pxh)).join("")}${(x.ds===todayDs&&nowTop>=0&&nowTop<=(h1-h0)*pxh)?`<div class="cg-now" style="top:${nowTop}px"></div>`:""}</div>`;
   });
   html+=`</div></div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
   // rola para a primeira hora útil (ou para agora)
   try{ const b=document.getElementById("cgBody"); let prim=8*60; days.forEach(x=>(byDay[x.ds]||[]).forEach(e=>{ if(e.isAniv||e.isFeriado||e.tipo==="ferias"||e.tipo==="bloqueio") return; prim=Math.min(prim,_cgMin(e.start)); })); b.scrollTop=Math.max(0,(prim-h0*60)/60*pxh-16); }catch(e){}
   // alternador Cards | Grade dentro do weeknav
@@ -418,7 +517,7 @@ async function renderCalSemanaAgenda(){
     html+=`<button class="ag-addday" onclick="openEvento(null,null,'${x.ds}')">＋ evento</button></div></div>`;
   });
   html+=`</div></div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
   try{ const wn=document.querySelector("#view .weeknav .spacer"); if(wn){ _cgCSS(); wn.insertAdjacentHTML("afterend",`<div class="cg-modo"><button class="on" onclick="setCalSemanaModo('cards')">Cards</button><button onclick="setCalSemanaModo('grade')">Grade</button></div>`); } }catch(e){}
 }
 async function renderCalSemana(){
@@ -440,7 +539,7 @@ async function renderCalSemana(){
     html+=`<button class="add-task" style="margin-top:auto" onclick="openEvento(null,null,'${x.ds}')">＋ evento</button></div></div>`;
   });
   html+=`</div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
   try{ _cgCSS(); const wn=document.querySelector("#view .weeknav .spacer"); if(wn){ wn.insertAdjacentHTML("afterend",`<div class="cg-modo"><button class="on" onclick="setCalSemanaModo('cards')">Cards</button><button onclick="setCalSemanaModo('grade')">Grade</button></div>`); } }catch(e){}
 }
 
@@ -466,7 +565,7 @@ async function renderCalMes(){
     html+=`</div>`;
   }
   html+=`</div></div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
 }
 
 async function renderCalAno(){
@@ -498,7 +597,7 @@ async function renderCalAno(){
     html+=`</div></div>`;
   }
   html+=`</div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
 }
 
 function abrirMesCal(y,m){ state.calRef=startOfDay(new Date(y,m,1)); state.calView="mes"; render(); }
@@ -513,7 +612,7 @@ async function renderCalDia(){
   if(arr.length===0) html+=`<div class="dia-empty">Nenhum evento neste dia.</div>`;
   arr.forEach(e=>{ html+=evRow(e); });
   html+=`<button class="btn-gold" style="align-self:flex-start;margin-top:6px" onclick="openEvento(null,null,'${ds}')">＋ Novo evento</button></div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
 }
 
 async function renderCalLista(){
@@ -530,7 +629,7 @@ async function renderCalLista(){
     html+=evRow(e);
   });
   html+=`</div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
 }
 
 function evHora(e){ return e.tipo==="ferias"?"Dia inteiro":`${e.start}–${e.end}`; }
@@ -653,7 +752,7 @@ async function renderCalKanban(){
     html+=`</div></div>`;
   });
   html+=`</div>`;
-  document.getElementById("view").innerHTML=html;
+  _calMainEl().innerHTML=html;
 }
 
 function partsTeamOf(e,fallbackOwner){ return (e&&e.participantes&&e.participantes.length)?e.participantes.filter(p=>p.tipo==="equipe").map(p=>p.id):(fallbackOwner?[fallbackOwner]:[]); }
