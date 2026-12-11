@@ -4,7 +4,7 @@
    Para publicar, rode:  node montar.js   (recombina tudo no index.html)
    ============================================================ */
 
-/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento, _calMainEl, _calxCSS, _calMiniMesHTML, calMiniNav, calMiniIrDia, calSidebarHTML, calSideTogglePessoa */
+/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento, _calMainEl, _calxCSS, _calMiniMesHTML, calMiniNav, calMiniIrDia, calSidebarHTML, calSideTogglePessoa, toggleLegenda, _legendaAberta */
 
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
@@ -31,6 +31,7 @@ function _calxCSS(){
     .calx{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
     .calx-side{display:block;position:sticky;top:12px;align-self:start}
     .calx-main .legend{display:none}
+    .calx-main .legbox{display:none}
     .calx .ag-new{display:none}
     .calx .filtro-wrap{display:none}
   }
@@ -57,6 +58,13 @@ function _calxCSS(){
   .cxs-ag.off .nm{color:var(--muted)}
   .cxs-all{font-size:11.5px;color:var(--navy);font-weight:800;background:none;border:0;cursor:pointer;padding:7px 4px 2px;margin-top:2px}
   .cxs-all:hover{text-decoration:underline}
+  /* build 149: legenda recolhivel no celular ("Cores da equipe") */
+  .legbox{margin-bottom:14px}
+  .legbox-h{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F2F0EA;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer}
+  .legbox-h:hover{background:var(--gold)}
+  .legbox-h .legbox-ch{font-size:11px;color:var(--muted);font-weight:900}
+  .legbox .legend{display:none;margin-top:8px;margin-bottom:0}
+  .legbox .legend.open{display:flex}
   `;
   document.head.appendChild(s);
 }
@@ -246,9 +254,22 @@ function filtroLabel(){
 
 function legendHTML(){
   const gchips=(state.googleFontes||[]).map(f=>{ const on=_googleFonteOn(f.nome); return `<span class="lg" onclick="toggleGoogleFonte('${f.nome}')" title="Mostrar/ocultar a agenda ${esc(f.nome)}" style="cursor:pointer;opacity:${on?1:.4}"><i style="background:${f.cor}"></i>📅 ${esc(f.nome)}${on?"":" (oculto)"}</span>`; }).join("");
-  return `<div class="legend">`+PESSOAS_AGENDAVEIS.map(uid=>`<span class="lg"><i style="background:${USUARIOS[uid].cor}"></i>${esc(USUARIOS[uid].nome.split(" ")[0])}</span>`).join("")+gchips+`</div>`;
+  const _chips=PESSOAS_AGENDAVEIS.map(uid=>`<span class="lg"><i style="background:${USUARIOS[uid].cor}"></i>${esc(USUARIOS[uid].nome.split(" ")[0])}</span>`).join("")+gchips;
+  const _ab=_legendaAberta();
+  return `<div class="legbox"><button type="button" class="legbox-h" aria-expanded="${_ab?"true":"false"}" onclick="toggleLegenda()"><span>🎨 Cores da equipe</span><span class="legbox-ch">${_ab?"▲":"▼"}</span></button><div class="legend${_ab?" open":""}">`+_chips+`</div></div>`;
 }
 
+function _legendaAberta(){ try{ return localStorage.getItem("mafra:calLegendaAberta")==="1"; }catch(e){ return false; } }
+function toggleLegenda(){
+  try{
+    const box=document.querySelector(".calx-main .legbox") || document.querySelector(".legbox"); if(!box) return;
+    const leg=box.querySelector(".legend"); if(!leg) return;
+    const aberto=leg.classList.toggle("open");
+    const ch=box.querySelector(".legbox-ch"); if(ch) ch.textContent=aberto?"▲":"▼";
+    const btn=box.querySelector(".legbox-h"); if(btn) btn.setAttribute("aria-expanded", aberto?"true":"false");
+    try{ localStorage.setItem("mafra:calLegendaAberta", aberto?"1":"0"); }catch(e){}
+  }catch(e){}
+}
 function calNav(dir){
   const r=new Date(state.calRef);
   if(state.calView==="ano") r.setFullYear(r.getFullYear()+dir);
@@ -268,7 +289,7 @@ async function renderCalendario(){
   if(!state.calRef) state.calRef=startOfDay(new Date());
   _calxCSS();
   const _v=document.getElementById("view");
-  if(_v) _v.innerHTML='<div class="cal-titlebar"><div class="cal-ic">'+ico('calendario')+'</div><div><h2>Agenda da Equipe</h2><div class="cal-hsub">Gestão integrada de compromissos</div></div></div><div class="calx"><aside class="calx-side" id="calSide">'+calSidebarHTML()+'</aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
+  if(_v) _v.innerHTML='<div class="cal-titlebar"><div class="cal-ic">'+ico('calendario')+'</div><div><h2>Calendário</h2><div class="cal-hsub">Gestão integrada de compromissos</div></div></div><div class="calx"><aside class="calx-side" id="calSide">'+calSidebarHTML()+'</aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
   if(state.calView==="mes")        await renderCalMes();
   else if(state.calView==="ano")   await renderCalAno();
   else if(state.calView==="dia")   await renderCalDia();
