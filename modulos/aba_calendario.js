@@ -32,6 +32,7 @@ function _calxCSS(){
     .calx-side{display:block;position:sticky;top:12px;align-self:start}
     .calx-main .legend{display:none}
     .calx .ag-new{display:none}
+    .calx .filtro-wrap{display:none}
   }
   .cxs-new{width:100%;background:var(--navy);color:#fff;font-weight:800;font-size:14px;padding:13px 16px;border:0;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(22,36,61,.18);cursor:pointer;margin-bottom:14px}
   .cxs-new:hover{filter:brightness(1.08)}
@@ -103,10 +104,11 @@ function calSidebarHTML(){
 }
 function calSideTogglePessoa(uid){
   const all=PESSOAS_AGENDAVEIS.slice();
-  let vis=(state.calFiltroPessoas&&state.calFiltroPessoas.length)?state.calFiltroPessoas.slice():all.slice();
-  const i=vis.indexOf(uid);
-  if(i>=0) vis.splice(i,1); else vis.push(uid);
-  state.calFiltroPessoas = (vis.length===0||vis.length>=all.length)? [] : vis;
+  const cur=state.calFiltroPessoas||[];
+  let base = (!cur.length) ? all.slice() : (cur[0]==="__nenhuma__" ? [] : cur.slice());
+  const i=base.indexOf(uid);
+  if(i>=0) base.splice(i,1); else base.push(uid);
+  state.calFiltroPessoas = (base.length>=all.length) ? [] : (base.length===0 ? ["__nenhuma__"] : base);
   render();
 }
 
@@ -237,6 +239,7 @@ function toggleFiltroMenu(){
 function filtroLabel(){
   const f=state.calFiltroPessoas||[];
   if(!f.length) return "Agenda de todos";
+  if(f[0]==="__nenhuma__") return "Nenhuma agenda";
   if(f.length===1) return USUARIOS[f[0]]?USUARIOS[f[0]].nome.split(" ")[0]:"1 pessoa";
   return f.length+" pessoas";
 }
@@ -265,7 +268,7 @@ async function renderCalendario(){
   if(!state.calRef) state.calRef=startOfDay(new Date());
   _calxCSS();
   const _v=document.getElementById("view");
-  if(_v) _v.innerHTML='<div class="cal-titlebar"><div class="cal-ic">'+ico('calendario')+'</div><div><h2>Agenda da Equipe</h2><div class="cal-hsub">Gestão integrada de compromissos</div></div></div><div class="calx"><aside class="calx-side" id="calSide"></aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
+  if(_v) _v.innerHTML='<div class="cal-titlebar"><div class="cal-ic">'+ico('calendario')+'</div><div><h2>Agenda da Equipe</h2><div class="cal-hsub">Gestão integrada de compromissos</div></div></div><div class="calx"><aside class="calx-side" id="calSide">'+calSidebarHTML()+'</aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
   if(state.calView==="mes")        await renderCalMes();
   else if(state.calView==="ano")   await renderCalAno();
   else if(state.calView==="dia")   await renderCalDia();
@@ -277,9 +280,15 @@ async function renderCalendario(){
 
 function _cgModo(){
   try{ const v=localStorage.getItem("mafra:calSemanaModo"); if(v==="cards"||v==="grade") return v; }catch(e){}
-  // sem preferencia salva: Grade no computador, Cards no celular (tela pequena)
-  try{ if(typeof window!=="undefined" && window.matchMedia && window.matchMedia("(max-width:760px)").matches) return "cards"; }catch(e){}
-  return "grade";
+  // sem preferencia salva: Cards no celular (tela pequena), Grade no computador
+  let pequeno=false;
+  try{
+    if(typeof window!=="undefined"){
+      if(window.matchMedia) pequeno = window.matchMedia("(max-width:760px)").matches;
+      else if(typeof window.innerWidth==="number") pequeno = window.innerWidth<=760;
+    }
+  }catch(e){ pequeno=false; }
+  return pequeno ? "cards" : "grade";
 }
 function setCalSemanaModo(m){ try{ localStorage.setItem("mafra:calSemanaModo",m); }catch(e){} renderCalendario(); }
 function _cgMin(h){ const p=String(h||"00:00").split(":"); return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0); }
