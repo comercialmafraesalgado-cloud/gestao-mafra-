@@ -175,15 +175,16 @@ setTimeout(() => { (async () => {
   EV.bianca={events:[{id:"g1",gid:"g1",criadoPor:"bianca",title:"Reunião Financeiro",date:dsMon,start:"09:30",end:"10:30",tipo:"reuniao",participantes:[{tipo:"equipe",id:"bianca"}]},{id:"g2",gid:"g2",criadoPor:"bianca",title:"Escritório",date:dsTue,start:"09:00",end:"18:00",tipo:"bloqueio",participantes:[{tipo:"equipe",id:"bianca"}]}]};
   setUser("bianca"); w.eval(`state.tab="calendario"; state.calView="semana"; state.calRef=new Date();`);
   await w.renderCalSemana(); await wait(300);
+  const vdef=w.document.getElementById("view").innerHTML;
+  t("sem preferência salva, semana abre em Grade no computador (grade de horas, 7 colunas) — igual ao mockup", vdef.indexOf('class="cg-wrap"')>-1 && (vdef.match(/class="cg-col/g)||[]).length===7 && vdef.indexOf(">08:00<")>-1);
+  w.localStorage.setItem("mafra:calSemanaModo","cards"); await w.renderCalSemana(); await wait(300);
   const vc=w.document.getElementById("view").innerHTML;
-  t("semana abre no layout 'Agenda da equipe' (painel, 7 colunas com contador, cards com etiqueta e avatar)", vc.indexOf('class="ag-panel"')>-1 && vc.indexOf("Agenda da equipe")>-1 && vc.indexOf("Novo compromisso")>-1 && (vc.match(/class="ag-day /g)||[]).length===7 && vc.indexOf('ag-ttl">Reunião Financeiro')>-1 && vc.indexOf('ag-tag reuniao">Reunião')>-1 && vc.indexOf('ag-tag bloqueio">Bloqueio')>-1 && vc.indexOf('class="ag-av"')>-1 && vc.indexOf("Nenhum compromisso agendado")>-1);
+  t("modo Cards (padrão no celular): painel com 7 colunas, cards com etiqueta e avatar", vc.indexOf('class="ag-panel"')>-1 && (vc.match(/class="ag-day /g)||[]).length===7 && vc.indexOf('ag-ttl">Reunião Financeiro')>-1 && vc.indexOf('ag-tag reuniao">Reunião')>-1 && vc.indexOf('ag-tag bloqueio">Bloqueio')>-1 && vc.indexOf('class="ag-av"')>-1 && vc.indexOf("Nenhum compromisso agendado")>-1);
   w.localStorage.setItem("mafra:calSemanaModo","grade"); await w.renderCalSemana(); await wait(300);
   const vg=w.document.getElementById("view").innerHTML;
-  t("Grade fica disponível como opção (cg-wrap, 7 colunas, horas)", vg.indexOf('class="cg-wrap"')>-1 && (vg.match(/class="cg-col/g)||[]).length===7 && vg.indexOf(">08:00<")>-1);
+  t("Grade disponível como opção (cg-wrap, 7 colunas, horas)", vg.indexOf('class="cg-wrap"')>-1 && (vg.match(/class="cg-col/g)||[]).length===7 && vg.indexOf(">08:00<")>-1);
   t("reunião posicionada pela hora (top proporcional) e bloqueio como faixa de fundo", /cg-ev[^"]*" style="top:\d+(\.\d+)?px;height:\d+(\.\d+)?px;left:calc/.test(vg) && vg.indexOf("cg-ev bloq fundo")>-1);
   t("alternador Cards | Grade presente", vg.indexOf("setCalSemanaModo('cards')")>-1);
-  w.localStorage.setItem("mafra:calSemanaModo","cards"); await w.renderCalSemana(); await wait(300);
-  t("modo Cards continua disponível", w.document.getElementById("view").innerHTML.indexOf('class="ag-panel"')>-1);
   delete EV.bianca; w.localStorage.removeItem("mafra:calSemanaModo");
 
   /* ================= 4) KANBAN — finalizada não é atrasada (build 143) ================= */

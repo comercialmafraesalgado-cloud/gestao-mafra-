@@ -22,10 +22,14 @@ function _calxCSS(){
   .calx{display:block}
   .calx-side{display:none}
   .calx-main{min-width:0}
+  .cal-titlebar{display:flex;align-items:center;gap:13px;margin-bottom:14px}
+  .cal-titlebar .cal-ic{width:44px;height:44px;border-radius:13px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+  .cal-titlebar .cal-ic svg{width:23px;height:23px}
+  .cal-titlebar h2{margin:0;font-size:21px;font-weight:800;color:var(--ink);letter-spacing:-.3px}
+  .cal-titlebar .cal-hsub{font-size:13px;color:var(--muted);margin-top:2px}
   @media(min-width:920px){
     .calx{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
     .calx-side{display:block;position:sticky;top:12px;align-self:start}
-    .calx .filtro-wrap{display:none}
     .calx-main .legend{display:none}
     .calx .ag-new{display:none}
   }
@@ -261,7 +265,7 @@ async function renderCalendario(){
   if(!state.calRef) state.calRef=startOfDay(new Date());
   _calxCSS();
   const _v=document.getElementById("view");
-  if(_v) _v.innerHTML='<div class="calx"><aside class="calx-side" id="calSide"></aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
+  if(_v) _v.innerHTML='<div class="cal-titlebar"><div class="cal-ic">'+ico('calendario')+'</div><div><h2>Agenda da Equipe</h2><div class="cal-hsub">Gestão integrada de compromissos</div></div></div><div class="calx"><aside class="calx-side" id="calSide"></aside><div class="calx-main" id="calMain"><div style="padding:40px;text-align:center;color:#9aa">Carregando calendário…</div></div></div>';
   if(state.calView==="mes")        await renderCalMes();
   else if(state.calView==="ano")   await renderCalAno();
   else if(state.calView==="dia")   await renderCalDia();
@@ -272,8 +276,10 @@ async function renderCalendario(){
 }
 
 function _cgModo(){
-  try{ const v=localStorage.getItem("mafra:calSemanaModo"); if(v) return v; }catch(e){}
-  return "cards";
+  try{ const v=localStorage.getItem("mafra:calSemanaModo"); if(v==="cards"||v==="grade") return v; }catch(e){}
+  // sem preferencia salva: Grade no computador, Cards no celular (tela pequena)
+  try{ if(typeof window!=="undefined" && window.matchMedia && window.matchMedia("(max-width:760px)").matches) return "cards"; }catch(e){}
+  return "grade";
 }
 function setCalSemanaModo(m){ try{ localStorage.setItem("mafra:calSemanaModo",m); }catch(e){} renderCalendario(); }
 function _cgMin(h){ const p=String(h||"00:00").split(":"); return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0); }
@@ -505,7 +511,6 @@ async function renderCalSemanaAgenda(){
   const todayDs=ymd(new Date());
   const tools=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(days[6].d)} · ${days[0].d.getFullYear()}`)+legendHTML();
   let html=`<div class="ag-panel">
-    <div class="ag-header"><div class="ag-ic">${ico('calendario')}</div><div><h2>Agenda da equipe</h2><div class="sub">Gestão integrada de compromissos</div></div><div class="sp"></div><button class="ag-new" onclick="openEvento(null,null,'${todayDs}')">+ <span>Novo compromisso</span></button></div>
     <div class="ag-tools">${tools}</div>
     <div class="ag-days">`;
   days.forEach(x=>{
