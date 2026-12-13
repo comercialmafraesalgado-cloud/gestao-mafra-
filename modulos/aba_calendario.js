@@ -4,7 +4,7 @@
    Para publicar, rode:  node montar.js   (recombina tudo no index.html)
    ============================================================ */
 
-/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento, _calMainEl, _calxCSS, _calMiniMesHTML, calMiniNav, calMiniIrDia, calSidebarHTML, calSideTogglePessoa, toggleLegenda, _legendaAberta */
+/* Funções desta aba: _evGestoresDropdown, _evGestorChip, _evAddGestor, _agCSS, _agIniciais, _agCard, renderCalSemanaAgenda, _ev2CSS, _cgCSS, _cgModo, setCalSemanaModo, renderCalSemanaGrade, _cgBloco, _cgLayoutDia, _cgMin, addDays, monthLabel, calViewBtns, calIrDia, calPersonalizar, calToolbar, calFiltroEscolher, toggleFiltroMenu, filtroLabel, legendHTML, calNav, calToday, setCalView, openDia, renderCalendario, renderCalSemana, renderCalMes, renderCalAno, abrirMesCal, renderCalDia, renderCalLista, evHora, evChip, partsTeamOf, partsExtOf, openEvento, togglePrivado, addExterno, atualizarCampoRecAte, expandirRecorrencia, saveEvento, mostrarSucessoEvento, delEvento, finalizarEvento, openFerias, saveFerias, removerFerias, assembleiaInfo, openAssembleia, saveAssembleia, saveFacPrefs, abrirFeriados, setFac, openGoogleEvento, _calMainEl, _calxCSS, _calMiniMesHTML, calMiniNav, calMiniIrDia, calSidebarHTML, calSideTogglePessoa, toggleLegenda, _legendaAberta, _fdsOculto, toggleFimSemana, _fdsBtnHTML */
 
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
@@ -164,6 +164,7 @@ function calToolbar(titulo, sub){
     <button class="nav-btn" onclick="calNav(1)">›</button>
     <div><h2>${titulo}</h2><div class="range">${sub}</div></div>
     <button class="today-btn" onclick="calToday()">Hoje</button>
+    ${(state.calView==="semana"||state.calView==="mes")?_fdsBtnHTML():""}
     <div class="spacer"></div>
   </div>
   <div class="quickbar">
@@ -312,6 +313,10 @@ function _cgModo(){
   return pequeno ? "cards" : "grade";
 }
 function setCalSemanaModo(m){ try{ localStorage.setItem("mafra:calSemanaModo",m); }catch(e){} renderCalendario(); }
+// build 151: ocultar/mostrar fim de semana (Sáb/Dom) — lembrado no próprio aparelho
+function _fdsOculto(){ try{ return localStorage.getItem("mafra:calFimSemanaOculto")==="1"; }catch(e){ return false; } }
+function toggleFimSemana(){ try{ localStorage.setItem("mafra:calFimSemanaOculto", _fdsOculto()?"0":"1"); }catch(e){} renderCalendario(); }
+function _fdsBtnHTML(){ const off=_fdsOculto(); return `<button class="fds-btn ${off?"on":""}" onclick="toggleFimSemana()" title="${off?"Mostrar":"Ocultar"} sábado e domingo">${off?"👁️ Mostrar fim de semana":"🙈 Ocultar fim de semana"}</button>`; }
 function _cgMin(h){ const p=String(h||"00:00").split(":"); return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0); }
 // distribui eventos que se sobrepõem em colunas paralelas (lado a lado)
 function _cgLayoutDia(arr){
@@ -378,6 +383,7 @@ function _cgCSS(){
   .cg-allday .cg-ad{border-left:1px solid var(--line2);padding:4px;display:flex;flex-direction:column;gap:3px}
   .cg-adev{font-size:10.5px;font-weight:700;color:var(--ink);background:#FCFBF8;border-left:3px solid var(--c,#888);border-radius:5px;padding:3px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cg-body{display:grid;grid-template-columns:56px repeat(7,1fr);position:relative;max-height:calc(100vh - 330px);overflow:auto}
+  .cg-wrap.fds-off .cg-head,.cg-wrap.fds-off .cg-allday,.cg-wrap.fds-off .cg-body{grid-template-columns:56px repeat(5,1fr)}
   .cg-hours{position:relative}
   .cg-hours div{height:var(--pxh);font-size:10.5px;color:var(--muted);text-align:right;padding-right:6px;transform:translateY(-6px);font-weight:700}
   .cg-col{position:relative;border-left:1px solid var(--line2);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--pxh) - 1px),var(--line2) calc(var(--pxh) - 1px),var(--line2) var(--pxh))}
@@ -410,7 +416,7 @@ async function renderCalSemanaGrade(){
   _cgCSS();
   const mon=mondayOfDate(state.calRef);
   const nomes=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
-  const days=[]; for(let i=0;i<7;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i],fds:i>=5}); }
+  const ndays=_fdsOculto()?5:7; const days=[]; for(let i=0;i<ndays;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i],fds:i>=5}); }
   const {byDay}=await loadEventosRange(new Set(days.map(x=>x.ds)));
   // build 150: a visão em Grade agora também desenha os eventos do Google (com horário na grade; dia-todo na faixa de cima)
   const todayDs=ymd(new Date());
@@ -419,8 +425,8 @@ async function renderCalSemanaGrade(){
   days.forEach(x=>(byDay[x.ds]||[]).forEach(e=>{ if(e.isAniv||e.isFeriado||e.tipo==="ferias"||(e.isGoogle&&e.allDay)) return; h0=Math.min(h0,Math.floor(_cgMin(e.start)/60)); h1=Math.max(h1,Math.ceil(_cgMin(e.end)/60)); }));
   h0=Math.max(0,h0); h1=Math.min(24,Math.max(h1,h0+8));
   const pxh=56;
-  let html=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(days[6].d)} · ${days[0].d.getFullYear()}`)+legendHTML();
-  html+=`<div class="cg-wrap" style="--pxh:${pxh}px"><div class="cg-head"><div></div>${days.map(x=>`<div class="cg-d ${x.ds===todayDs?"today":""} ${x.fds?"fds":""}"><div class="n">${x.nome}</div><div class="dt">${x.d.getDate()}</div></div>`).join("")}</div>`;
+  let html=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(addDays(mon,6))} · ${days[0].d.getFullYear()}`)+legendHTML();
+  html+=`<div class="cg-wrap${_fdsOculto()?" fds-off":""}" style="--pxh:${pxh}px"><div class="cg-head"><div></div>${days.map(x=>`<div class="cg-d ${x.ds===todayDs?"today":""} ${x.fds?"fds":""}"><div class="n">${x.nome}</div><div class="dt">${x.d.getDate()}</div></div>`).join("")}</div>`;
   // dia inteiro: férias, feriados, aniversários
   const temAllDay=days.some(x=>(byDay[x.ds]||[]).some(e=>e.isAniv||e.isFeriado||e.tipo==="ferias"||(e.isGoogle&&e.allDay)));
   if(temAllDay){
@@ -500,6 +506,7 @@ function _agCSS(){
   .ag-tools .weeknav{margin-bottom:8px}
   .ag-tools .legend{box-shadow:none;margin-bottom:0;border-radius:12px 12px 0 0;border-bottom:0}
   .ag-days{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line2)}
+  .ag-days.fds-off{grid-template-columns:repeat(5,1fr)}
   .ag-day{border-left:1px solid var(--line2);min-height:420px;display:flex;flex-direction:column}
   .ag-day:first-child{border-left:0}
   .ag-day.fds{background:#FBFAF7}
@@ -546,13 +553,13 @@ async function renderCalSemanaAgenda(){
   const mon=mondayOfDate(state.calRef);
   const nomes=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
   const mesesC=["jan.","fev.","mar.","abr.","mai.","jun.","jul.","ago.","set.","out.","nov.","dez."];
-  const days=[]; for(let i=0;i<7;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i],fds:i>=5}); }
+  const ndays=_fdsOculto()?5:7; const days=[]; for(let i=0;i<ndays;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i],fds:i>=5}); }
   const {byDay}=await loadEventosRange(new Set(days.map(x=>x.ds)));
   const todayDs=ymd(new Date());
-  const tools=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(days[6].d)} · ${days[0].d.getFullYear()}`)+legendHTML();
+  const tools=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(addDays(mon,6))} · ${days[0].d.getFullYear()}`)+legendHTML();
   let html=`<div class="ag-panel">
     <div class="ag-tools">${tools}</div>
-    <div class="ag-days">`;
+    <div class="ag-days${_fdsOculto()?" fds-off":""}">`;
   days.forEach(x=>{
     const arr=(byDay[x.ds]||[]).slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
     const n=arr.filter(e=>!e.isFeriado&&!e.isAniv).length;
@@ -574,7 +581,7 @@ async function renderCalSemana(){
   const days=[]; for(let i=0;i<7;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i]}); }
   const {byDay}=await loadEventosRange(new Set(days.map(x=>x.ds)));
   const todayDs=ymd(new Date());
-  let html=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(days[6].d)} · ${days[0].d.getFullYear()}`)+legendHTML();
+  let html=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(addDays(mon,6))} · ${days[0].d.getFullYear()}`)+legendHTML();
   html+=`<div class="calgrid">`;
   days.forEach(x=>{
     html+=`<div class="calcol ${x.ds===todayDs?'is-today':''} ${(x.d.getDay()===0||x.d.getDay()===6)?'fds':''}"><div class="calhead"><span class="d">${x.nome}</span><span class="dt">${fmt(x.d)}</span></div><div class="calbody">`;
@@ -597,10 +604,13 @@ async function renderCalMes(){
   const dsList=[]; for(let i=0;i<ncells;i++) dsList.push(ymd(addDays(gridStart,i)));
   const {byDay}=await loadEventosRange(new Set(dsList));
   const todayDs=ymd(new Date());
+  const fdsOff=_fdsOculto();
   let html=calToolbar("Mês", monthLabel(ref))+legendHTML();
-  html+=`<div class="mesgrid"><div class="mes-dows">`+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(n=>`<span>${n}</span>`).join("")+`</div><div class="mes-cells">`;
+  const _dowsAll=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+  html+=`<div class="mesgrid"><div class="mes-dows${fdsOff?" fds-off":""}">`+(fdsOff?_dowsAll.slice(0,5):_dowsAll).map(n=>`<span>${n}</span>`).join("")+`</div><div class="mes-cells${fdsOff?" fds-off":""}">`;
   for(let i=0;i<ncells;i++){
     const d=addDays(gridStart,i), ds=ymd(d), inMonth=d.getMonth()===m, arr=byDay[ds]||[];
+    if(fdsOff && (d.getDay()===0||d.getDay()===6)) continue;
     html+=`<div class="mcell ${inMonth?'':'out'} ${ds===todayDs?'is-today':''}" onclick="openDia('${ds}')"><div class="mnum">${d.getDate()}</div>`;
     arr.slice(0,3).forEach(e=>{
       if(e.isGoogle){ html+=`<div class="mev" onclick="event.stopPropagation();openGoogleEvento('${e.id}')"><span class="mevdot" style="background:${e.cor}"></span><span class="mevtxt">📅 ${e.allDay?"":esc(e.start)+" "}${esc(e.title)}</span></div>`; return; }
