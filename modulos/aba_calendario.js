@@ -336,6 +336,15 @@ function _cgBloco(it, h0, pxh){
   let w, left, z=1;
   if(it.n<=2){ w=100/it.n; left=it.col*w; }
   else { const passo=Math.min(22, 70/(it.n-1)); w=100-(it.n-1)*passo; left=it.col*passo; z=1+it.col; }
+  // build 150: evento do Google na grade por hora (só leitura, abre no visualizador do Google)
+  if(e.isGoogle){
+    const gcls=["cg-ev","ggl",alt<40?"mini":""].join(" ");
+    return `<div class="${gcls}" style="top:${top}px;height:${alt}px;left:calc(${left}% + 2px);width:calc(${w}% - 4px);z-index:${z};--c:${e.cor}" onclick="openGoogleEvento('${e.id}')" title="${esc(e.title)} · ${esc(e.start)}–${esc(e.end)}">
+    <div class="cg-t">${esc(e.start)}–${esc(e.end)}</div>
+    <div class="cg-n">${esc(e.title)}</div>
+    <div class="cg-q"><span>📅 ${esc(e.fonte||"Google")}</span></div>
+  </div>`;
+  }
   const dots=(e.teamParts||[]).filter(id=>USUARIOS[id]).slice(0,4).map(id=>`<i style="background:${USUARIOS[id].cor}" title="${esc(USUARIOS[id].nome)}"></i>`).join("");
   const quem=(e.teamParts||[]).length>1?`${e.teamParts.length} da equipe`:((e.teamParts&&e.teamParts[0]&&USUARIOS[e.teamParts[0]])?esc(USUARIOS[e.teamParts[0]].nome.split(" ")[0]):"");
   const ext=(e.extParts||[]).length;
@@ -389,6 +398,8 @@ function _cgCSS(){
   .cg-ev.assem{border-color:var(--gold);box-shadow:0 0 0 1px rgba(201,162,75,.35)}
   .cg-ev.done{opacity:.6}
   .cg-ev.done .cg-n{text-decoration:line-through}
+  .cg-ev.ggl{background:#F7FAFF}
+  .cg-ev.ggl .cg-q{color:#1a56c4;font-weight:700}
   .cg-now{position:absolute;left:0;right:0;height:2px;background:#C0392B;z-index:4;pointer-events:none}
   .cg-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#C0392B}
   .cg-col .cg-add{position:absolute;inset:0;cursor:pointer}
@@ -401,25 +412,24 @@ async function renderCalSemanaGrade(){
   const nomes=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
   const days=[]; for(let i=0;i<7;i++){ const d=addDays(mon,i); days.push({d,ds:ymd(d),nome:nomes[i],fds:i>=5}); }
   const {byDay}=await loadEventosRange(new Set(days.map(x=>x.ds)));
-  // (v1) a visão em Grade ainda não desenha os eventos do Google — remove para não afetar a grade por hora
-  Object.keys(byDay).forEach(ds=>{ byDay[ds]=byDay[ds].filter(e=>!e.isGoogle); });
+  // build 150: a visão em Grade agora também desenha os eventos do Google (com horário na grade; dia-todo na faixa de cima)
   const todayDs=ymd(new Date());
   // faixa de horas: do menor início (mín. 7h) ao maior fim (mín. 19h)
   let h0=7, h1=19;
-  days.forEach(x=>(byDay[x.ds]||[]).forEach(e=>{ if(e.isAniv||e.isFeriado||e.tipo==="ferias") return; h0=Math.min(h0,Math.floor(_cgMin(e.start)/60)); h1=Math.max(h1,Math.ceil(_cgMin(e.end)/60)); }));
+  days.forEach(x=>(byDay[x.ds]||[]).forEach(e=>{ if(e.isAniv||e.isFeriado||e.tipo==="ferias"||(e.isGoogle&&e.allDay)) return; h0=Math.min(h0,Math.floor(_cgMin(e.start)/60)); h1=Math.max(h1,Math.ceil(_cgMin(e.end)/60)); }));
   h0=Math.max(0,h0); h1=Math.min(24,Math.max(h1,h0+8));
   const pxh=56;
   let html=calToolbar("Semana", `${fmt(days[0].d)} a ${fmt(days[6].d)} · ${days[0].d.getFullYear()}`)+legendHTML();
   html+=`<div class="cg-wrap" style="--pxh:${pxh}px"><div class="cg-head"><div></div>${days.map(x=>`<div class="cg-d ${x.ds===todayDs?"today":""} ${x.fds?"fds":""}"><div class="n">${x.nome}</div><div class="dt">${x.d.getDate()}</div></div>`).join("")}</div>`;
   // dia inteiro: férias, feriados, aniversários
-  const temAllDay=days.some(x=>(byDay[x.ds]||[]).some(e=>e.isAniv||e.isFeriado||e.tipo==="ferias"));
+  const temAllDay=days.some(x=>(byDay[x.ds]||[]).some(e=>e.isAniv||e.isFeriado||e.tipo==="ferias"||(e.isGoogle&&e.allDay)));
   if(temAllDay){
-    html+=`<div class="cg-allday"><div class="cg-lbl">dia todo</div>${days.map(x=>`<div class="cg-ad ${x.fds?"fds":""}">${(byDay[x.ds]||[]).filter(e=>e.isAniv||e.isFeriado||e.tipo==="ferias").map(e=>e.isFeriado?`<div class="cg-adev" style="--c:${e.cor}" title="${esc(e.title)}">${e.fstatus&&e.fstatus.tipo==="nacional"?"🚫":"🏖️"} ${esc(e.title)}</div>`:(e.isAniv?`<div class="cg-adev" style="--c:#C9A24B" onclick="abrirAnivs()">🎂 ${esc(e.title)}</div>`:`<div class="cg-adev" style="--c:${e.cor}" onclick="openEvento('${e.ownerKey}','${e.id}')">🏝️ ${esc(e.title)}</div>`)).join("")}</div>`).join("")}</div>`;
+    html+=`<div class="cg-allday"><div class="cg-lbl">dia todo</div>${days.map(x=>`<div class="cg-ad ${x.fds?"fds":""}">${(byDay[x.ds]||[]).filter(e=>e.isAniv||e.isFeriado||e.tipo==="ferias"||(e.isGoogle&&e.allDay)).map(e=>e.isFeriado?`<div class="cg-adev" style="--c:${e.cor}" title="${esc(e.title)}">${e.fstatus&&e.fstatus.tipo==="nacional"?"🚫":"🏖️"} ${esc(e.title)}</div>`:(e.isAniv?`<div class="cg-adev" style="--c:#C9A24B" onclick="abrirAnivs()">🎂 ${esc(e.title)}</div>`:(e.isGoogle?`<div class="cg-adev" style="--c:${e.cor}" onclick="openGoogleEvento('${e.id}')" title="${esc(e.title)}">📅 ${esc(e.title)}</div>`:`<div class="cg-adev" style="--c:${e.cor}" onclick="openEvento('${e.ownerKey}','${e.id}')">🏝️ ${esc(e.title)}</div>`))).join("")}</div>`).join("")}</div>`;
   }
   html+=`<div class="cg-body" id="cgBody"><div class="cg-hours">${Array.from({length:h1-h0},(_,i)=>`<div>${String(h0+i).padStart(2,"0")}:00</div>`).join("")}</div>`;
   const agora=new Date(); const nowTop=((agora.getHours()*60+agora.getMinutes())-h0*60)/60*pxh;
   days.forEach(x=>{
-    const todos=(byDay[x.ds]||[]).filter(e=>!e.isAniv&&!e.isFeriado&&e.tipo!=="ferias");
+    const todos=(byDay[x.ds]||[]).filter(e=>!e.isAniv&&!e.isFeriado&&e.tipo!=="ferias"&&!(e.isGoogle&&e.allDay));
     const fundos=todos.filter(e=>e.tipo==="bloqueio").map(e=>({e,s:_cgMin(e.start),f:Math.max(_cgMin(e.end),_cgMin(e.start)+15),fundo:true}));
     const lay=fundos.concat(_cgLayoutDia(todos.filter(e=>e.tipo!=="bloqueio")));
     html+=`<div class="cg-col ${x.ds===todayDs?"today":""} ${x.fds?"fds":""}" style="height:${(h1-h0)*pxh}px"><div class="cg-add" onclick="openEvento(null,null,'${x.ds}')" title="Novo evento em ${fmt(x.d)}"></div>${lay.map(it=>_cgBloco(it,h0,pxh)).join("")}${(x.ds===todayDs&&nowTop>=0&&nowTop<=(h1-h0)*pxh)?`<div class="cg-now" style="top:${nowTop}px"></div>`:""}</div>`;
